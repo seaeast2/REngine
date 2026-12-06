@@ -1,0 +1,9 @@
+[package]
+name = "rengine-playtest"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["2d", "ui_bevy_render", "png"] }
+serde = { version = "1", features = ["derive"] }
