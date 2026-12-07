@@ -2,6 +2,10 @@
 
 [REngine 개발 현황](../ai-first-game-engine-design.md#10-rengine-개발-phase) · 선행 [Phase 3](phase-3.md)
 
+## 상태
+
+- 미완료
+
 ## 목표
 
 2D에서 검증한 편집·입력 재생·캡처를 짧은 3D FPS에 적용하고, 사람이 씬 변경과 진단을 같은 객체 ID로 확인할 수 있게 한다.

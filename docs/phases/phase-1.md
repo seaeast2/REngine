@@ -2,6 +2,10 @@
 
 [REngine 개발 현황](../ai-first-game-engine-design.md#10-rengine-개발-phase) · 선행 [Phase 0](phase-0.md)
 
+## 상태
+
+- 완료
+
 ## 목표
 
 Demo1의 키보드 입력을 CLI에서 재생하고, 첫 처치가 일어난 틱의 상태와 게임 카메라 프레임을 같은 작업 결과로 얻는다.

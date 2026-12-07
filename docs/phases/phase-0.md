@@ -2,6 +2,10 @@
 
 [REngine 개발 현황](../ai-first-game-engine-design.md#10-rengine-개발-phase) · [Demo1 기획서](../../Projects/Demo1/docs/Vampire_Survivors_Like_Plan.md)
 
+## 상태
+
+- 완료
+
 ## 목표
 
 첫 REngine 작업을 검증할 수 있도록, 독립적으로 실행되는 Windows Bevy 게임을 확보한다. Demo1의 60초 전투에서 게임 코드와 키보드 입력으로 시작, 이동, 처치, 피해, 종료와 재도전을 재현한다.

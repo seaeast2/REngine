@@ -2,6 +2,10 @@
 
 [REngine 개발 현황](../ai-first-game-engine-design.md#10-rengine-개발-phase) · 선행 [Phase 4](phase-4.md)
 
+## 상태
+
+- 미완료
+
 ## 목표
 
 도시 구역 두 곳을 연결한 배달 미션으로 지형 편집, 차량·NPC, 월드 스트리밍과 저장을 검증한다. 이후 지역을 늘려 배치와 검사 비용을 측정한다.

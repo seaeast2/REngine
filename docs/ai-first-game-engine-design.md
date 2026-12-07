@@ -2,7 +2,7 @@
 
 ## 목표
 
-REngine은 **Bevy ECS를 기반으로 AI가 게임을 제작하는 자동화 Editor**다. Codex, Claude Code, Gemini CLI가 “정비소에 배달 미션을 추가해줘”라는 요청을 받으면, 프로젝트에서 쓸 수 있는 에셋과 코드를 찾고, 배치할 위치를 검사하고, NPC와 미션을 연결하고, 실제 플레이로 완료 여부까지 확인할 수 있어야 한다. 씬 구조, 좌표, 참조, 이벤트를 데이터로 읽고 편집한다. 화면 품질은 지정 카메라의 실제 프레임으로 확인한다.
+REngine은 **Bevy ECS를 기반으로 AI가 게임을 제작하는 자동화 Editor**다. Codex CLI가 “정비소에 배달 미션을 추가해줘”라는 요청을 받으면, 프로젝트에서 쓸 수 있는 에셋과 코드를 찾고, 배치할 위치를 검사하고, NPC와 미션을 연결하고, 실제 플레이로 완료 여부까지 확인할 수 있어야 한다. 씬 구조, 좌표, 참조, 이벤트를 데이터로 읽고 편집한다. 화면 품질은 지정 카메라의 실제 프레임으로 확인한다.
 
 목표는 **Unity와 Unreal Engine처럼 2D·3D 모든 장르의 게임을 제작할 수 있는 범용 에디터**를 만드는 것이다. 다만 주 사용자가 인간이 아니라 AI이다. 씬·에셋·게임 로직 편집과 플레이 테스트·빌드는 공통 기능으로 제공한다. 장르별 제작에 필요한 기능은 템플릿과 플러그인으로 추가하고, AI가 같은 편집 도구로 사용할 수 있게 한다. 게임 기획서는 프로젝트의 Markdown 파일로 관리하며, 사람과 AI가 같은 기획을 바탕으로 플레이를 만들고 개선한다.
 
@@ -10,7 +10,7 @@ REngine은 **Bevy ECS를 기반으로 AI가 게임을 제작하는 자동화 Edi
 
 ```mermaid
 flowchart LR
-    Agent["Codex · Claude Code · Gemini CLI"] --> MCP["로컬 MCP"]
+    Agent["Codex CLI"] --> MCP["로컬 MCP"]
     MCP --> Core["REngine 자동화 Editor"]
     CLI["CLI · CI"] --> Core
     UI["기획 문서 · 씬 미리보기 · 진단"] --> Core
@@ -200,7 +200,7 @@ AI가 “경사 아래 정비소까지 차량이 갈 수 있는 길을 만들어
 
 ## 7. 공통 Rust API, CLI와 MCP
 
-공통 Rust API가 명령 스키마, 리비전 검사, 후보 편집, 플레이 시나리오 실행과 진단을 담당한다. CLI는 초기 개발과 CI에서 이 API를 호출해 작업을 재현하고 구조화된 JSON을 반환한다. CLI에서 검증한 요청과 결과 타입을 로컬 MCP 표준 입출력(`stdio`)에 연결해 Codex, Claude Code, Gemini CLI에 제공한다. 클라이언트별로 같은 작업을 실행했을 때 동일한 씬 편집과 검증 규칙이 적용된다. [Codex MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [Claude Code MCP](https://code.claude.com/docs/en/mcp) · [Gemini CLI MCP](https://geminicli.com/docs/tools/mcp-server/) · [MCP Tools 명세](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+공통 Rust API가 명령 스키마, 리비전 검사, 후보 편집, 플레이 시나리오 실행과 진단을 담당한다. CLI는 초기 개발과 CI에서 이 API를 호출해 작업을 재현하고 구조화된 JSON을 반환한다. CLI에서 검증한 요청과 결과 타입을 로컬 MCP 표준 입출력(`stdio`)에 연결해 Codex CLI에 제공한다. 터미널 통합은 Codex CLI 세션의 실행과 사용자 입출력을 담당한다. 씬 편집과 플레이 검증은 같은 Rust API를 사용하는 MCP에서 실행한다. 현행 호환 검증 범위는 Codex CLI다. [Codex MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [MCP Tools 명세](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
 
 도구 호출 한 번으로 편집 명령 묶음과 검증 시나리오를 제출할 수 있게 한다. 대량 배치, 충돌 검사, 입력 주입과 고정 틱 실행은 해당 Bevy World를 소유한 프로세스 안에서 처리한다. AI는 목표, 바꿀 값과 통과 조건을 지정하고, 도구는 변경 요약, 관측값과 실패 근거를 반환한다. 오래 걸리는 임포트·컴파일·베이크·플레이·빌드는 작업 ID로 추적한다. 큰 로그·리플레이·프레임·빌드는 산출물 ID로 읽는다. 결과에는 프로젝트 리비전, 어댑터와 엔진 버전, 작업 상태를 남긴다.
 
@@ -268,8 +268,8 @@ flowchart LR
 
 - [x] Phase 0. [Demo1 기준 플레이](phases/phase-0.md)
 - [x] Phase 1. [Rust API와 플레이 검증 CLI](phases/phase-1.md)
-- [ ] Phase 2. [2D 씬 편집과 검증 CLI](phases/phase-2.md)
-- [ ] Phase 3. [로컬 MCP와 작업 재개](phases/phase-3.md)
+- [x] Phase 2. [2D 씬 편집과 검증 CLI](phases/phase-2.md)
+- [x] Phase 3. [로컬 MCP와 작업 재개](phases/phase-3.md)
 - [ ] Phase 4. [3D 제작과 사람용 검토](phases/phase-4.md)
 - [ ] Phase 5. [오픈월드와 규모 검증](phases/phase-5.md)
 

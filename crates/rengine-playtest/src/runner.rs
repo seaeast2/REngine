@@ -96,7 +96,8 @@ impl Runner {
         }
     }
 
-    pub(crate) fn world(&mut self) -> &mut World {
+    /// Access game-specific observations from the same World used by the replay.
+    pub fn world(&mut self) -> &mut World {
         self.app.world_mut()
     }
 
