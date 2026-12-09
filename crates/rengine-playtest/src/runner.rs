@@ -7,7 +7,8 @@ use bevy::{
     render::{
         RenderApp,
         pipelined_rendering::PipelinedRenderingPlugin,
-        render_resource::{PipelineCache, TextureFormat},
+        render_resource::{PipelineCache, PollType, TextureFormat},
+        renderer::{RenderAdapterInfo, RenderDevice},
         view::screenshot::{Screenshot, ScreenshotCaptured},
     },
     state::app::StatesPlugin,
@@ -115,7 +116,7 @@ impl Runner {
         self.app.update();
     }
 
-    pub(crate) fn step(&mut self, hz: u32, inputs: impl Iterator<Item = (KeyCode, bool)>) {
+    pub fn step(&mut self, hz: u32, inputs: impl Iterator<Item = (KeyCode, bool)>) {
         let step = Duration::from_secs_f64(1.0 / f64::from(hz));
         *self.world().resource_mut::<TimeUpdateStrategy>() =
             TimeUpdateStrategy::ManualDuration(step);
@@ -123,12 +124,29 @@ impl Runner {
         self.app.update();
     }
 
+    pub fn wait_for_render(&self) -> Result<(), String> {
+        let renderer = self
+            .app
+            .get_sub_app(RenderApp)
+            .ok_or("rendering is disabled")?;
+        renderer
+            .world()
+            .resource::<RenderDevice>()
+            .poll(PollType::wait_indefinitely())
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+
+    pub fn render_adapter(&self) -> Option<&RenderAdapterInfo> {
+        self.app.get_sub_app(RenderApp)?.world().get_resource()
+    }
+
     fn pause(&mut self) {
         *self.world().resource_mut::<TimeUpdateStrategy>() =
             TimeUpdateStrategy::ManualDuration(Duration::ZERO);
     }
 
-    pub(crate) fn capture(
+    pub fn capture(
         &mut self,
         output: &Path,
         name: &str,
