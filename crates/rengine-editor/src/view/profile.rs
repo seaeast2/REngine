@@ -28,8 +28,9 @@ pub fn profile_frames(expanded: bool) -> crate::Result<Value> {
         .collect::<BTreeSet<_>>()
         .len();
     let mut simulation = Simulation::new(&game);
-    let mut zones = simulation.snapshot().zones;
-    let mut app = setup(Path::new("."), game, false, Some(0), None)?;
+    let initial = simulation.snapshot();
+    let mut zones = initial.zones.clone();
+    let mut app = setup(Path::new("."), game, false, Some(initial), None)?;
     prepare_offscreen(&mut app, start + Duration::from_secs(90))?;
     wait_for_frame(&app)?;
     let warmup = start.elapsed();

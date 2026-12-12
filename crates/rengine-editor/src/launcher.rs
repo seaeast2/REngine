@@ -15,6 +15,7 @@ pub mod arcade;
 mod archive;
 mod art;
 mod autoplay;
+mod manager;
 mod ui;
 mod work;
 
@@ -45,6 +46,7 @@ impl Action {
 
 #[derive(Resource, Default)]
 struct Studio {
+    ai: manager::Manager,
     project: Option<Project>,
     report: Option<autoplay::Report>,
     archive: Option<archive::Archive>,
@@ -246,6 +248,13 @@ fn input(
             }
         }
     }
+    let clicked = buttons.just_pressed(MouseButton::Left);
+    if studio.ai.open {
+        if let Err(error) = studio.ai_input(&keys, clicked, dropped) {
+            studio.status(error, true);
+        }
+        return;
+    }
     // Do not use a click on a disabled control or the previous screen as
     // confirmation for a newly loaded package.
     if was_busy || studio.job.is_some() {
@@ -265,7 +274,6 @@ fn input(
         }
         return;
     }
-    let clicked = buttons.just_pressed(MouseButton::Left);
     if keys.just_pressed(KeyCode::Tab) || clicked && studio.cursor.is_some_and(|p| p.y > 572.) {
         studio.page = (studio.page + 1) % studio.note.len().div_ceil(2).max(1);
     }
@@ -273,6 +281,10 @@ fn input(
         if let Err(e) = studio.archive_input(&keys, clicked) {
             studio.status(e, true);
         }
+        return;
+    }
+    if keys.just_pressed(KeyCode::F2) || clicked && ui::ai::over_entry(&studio) {
+        studio.ai_open();
         return;
     }
     if keys.just_pressed(KeyCode::F10) || clicked && ui::over_button(&studio, 5) {
@@ -335,8 +347,16 @@ pub fn run() -> crate::Result<()> {
             }
         }
     }
+    if studio.archive.is_none() && env::var("RENGINE_AI_PANEL").as_deref() == Ok("1") {
+        studio.ai_open();
+        if screenshot.is_some() && env::var("RENGINE_LIVE_PREVIEW").as_deref() == Ok("1") {
+            studio.preview_live()?;
+        }
+    }
     let mut app = App::new();
     if let Some(path) = screenshot {
+        let check: fn(&::image::RgbImage) -> bool =
+            if studio.ai.open { ui::ai::ready } else { ready };
         app.add_plugins(
             DefaultPlugins
                 .set(WindowPlugin {
@@ -351,12 +371,22 @@ pub fn run() -> crate::Result<()> {
         .insert_resource(studio)
         .insert_resource(ClearColor(ui::color("#0D141F")))
         .add_systems(Startup, ui::setup)
-        .add_systems(Update, (ui::update, ui::library::update).chain());
-        return capture(app, &path, ready);
+        .add_systems(
+            Update,
+            (
+                ui::update,
+                ui::library::update,
+                ui::ai::update,
+                ui::live::update,
+            )
+                .chain(),
+        );
+        return capture(app, &path, check);
     }
     app.add_plugins(
         DefaultPlugins
             .set(WindowPlugin {
+                close_when_requested: false,
                 primary_window: Some(Window {
                     title: "REngine Editor".into(),
                     resolution: WindowResolution::new(1040, 672).with_scale_factor_override(1.),
@@ -370,7 +400,18 @@ pub fn run() -> crate::Result<()> {
     .insert_resource(studio)
     .insert_resource(ClearColor(ui::color("#0D141F")))
     .add_systems(Startup, ui::setup)
-    .add_systems(Update, (input, ui::update, ui::library::update).chain());
+    .add_systems(
+        Update,
+        (
+            input,
+            manager::close,
+            ui::update,
+            ui::library::update,
+            ui::ai::update,
+            ui::live::update,
+        )
+            .chain(),
+    );
     if app.run() != AppExit::Success {
         return Err("Studio exited with an error".into());
     }

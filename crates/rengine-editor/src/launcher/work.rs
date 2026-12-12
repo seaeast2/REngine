@@ -72,7 +72,7 @@ pub(super) fn project_directory(path: &Path) -> Option<PathBuf> {
 }
 
 // Reserve atomically so a second launcher cannot pick the same directory.
-fn reserve(source: &Path) -> Result<PathBuf, String> {
+pub(super) fn reserve(source: &Path) -> Result<PathBuf, String> {
     for suffix in 1..=10000 {
         let ext = if suffix == 1 {
             "rengine".to_owned()

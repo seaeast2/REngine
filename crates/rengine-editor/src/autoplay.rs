@@ -1,5 +1,6 @@
 //! AutoPlay uses the same fixed-step world as play, saved replays and GPU capture.
 //! Input search, controlled timing tests and terrain probes are reported separately.
+mod comparison;
 mod evidence;
 mod probe;
 mod repair;
@@ -15,8 +16,12 @@ use crate::{
     sim::{self, Replay, Step},
     validate,
 };
+pub use comparison::{check_probe, compare, probe_test};
 use probe::{Outcome, Trial};
 use serde_json::{Value, json};
+pub(crate) fn live_outcome(game: &Game, steps: &[Step]) -> Value {
+    json!(probe::run(game, steps))
+}
 use std::{fs, path::Path, time::Instant};
 
 struct Options {
@@ -97,6 +102,13 @@ pub fn cli(op: &str, root: &Path, args: &[String]) -> Result<Value> {
     call(root, "reproduce_failure", &req)
 }
 
+fn independent_search(game: &Game, budget: u32) -> search::Search {
+    let mut blind = game.clone();
+    blind.replay = Replay::default();
+    blind.scenarios.clear();
+    search::discover(&blind, budget)
+}
+
 pub fn call(root: &Path, op: &str, args: &Value) -> Result<Value> {
     if op == "reproduce_failure" {
         return evidence::reproduce(root, args);
@@ -121,10 +133,7 @@ pub fn call(root: &Path, op: &str, args: &Value) -> Result<Value> {
         }
     };
     // The planner never receives authored inputs, even on a search timeout.
-    let mut blind = game.clone();
-    blind.replay = Replay::default();
-    blind.scenarios.clear();
-    let found = search::discover(&blind, options.budget);
+    let found = independent_search(game, options.budget);
     let mut base = found.steps;
     let discovered = found.won && !base.is_empty() && probe::run(game, &base).phase == "won";
     let source = if discovered {

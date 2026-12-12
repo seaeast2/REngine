@@ -1,7 +1,9 @@
 use super::{Action, Studio, art};
 use bevy::{prelude::*, text::FontSize};
 use std::fs;
+pub(super) mod ai;
 pub(super) mod library;
+pub(super) mod live;
 
 const SEA: &str = "#80E8C3";
 const TEXT: &str = "#EDF6FA";
@@ -26,6 +28,7 @@ pub(super) enum Slot {
 }
 #[derive(Component)]
 pub(super) enum Panel {
+    AiEntry,
     Line,
     Button(usize),
     Indicator,
@@ -92,6 +95,7 @@ pub(super) fn setup(
         }
     };
     rect([40., 23., 34., 34.], SEA, 9., None);
+    rect(ai::ENTRY, "#244D50", 9., Some(Panel::AiEntry));
     rect([40., 79., 960., 244.], "#264354", 14., Some(Panel::Line));
     rect([40., 386., 960., 1.], "#233242", 0., None);
     rect([40., 570., 960., 77.], "#152231", 10., None);
@@ -146,13 +150,21 @@ pub(super) fn setup(
         None,
     );
     label(
-        [693., 22., 307., 36.],
+        [501., 22., 264., 36.],
         tr(
             "기획   /   제작   /   플레이",
             "DESIGN    /    BUILD    /    PLAY",
         ),
         14.,
         MUTED,
+        true,
+        None,
+    );
+    label(
+        ai::ENTRY,
+        tr("AI 설정 · 자율 실행     F2", "AI settings & run     F2"),
+        15.,
+        SEA,
         true,
         None,
     );
@@ -183,8 +195,8 @@ pub(super) fn setup(
     label(
         [40., 334., 960., 39.],
         tr(
-            "일반 Markdown은 Codex CLI를 통해 네트워크로 전송됩니다.  `rengine` 코드 블록이 있는 문서는 로컬에서 처리합니다.",
-            "Plain Markdown goes to Codex CLI over the network. A fenced rengine block runs locally.",
+            "일반 Markdown은 제작 담당 AI로 전송되며 비용이 발생할 수 있습니다.  `rengine` 코드 블록은 로컬에서 처리합니다.",
+            "Plain Markdown goes to the selected creation AI and may incur charges. A fenced rengine block runs locally.",
         ),
         15.,
         WARN,
@@ -244,6 +256,8 @@ pub(super) fn setup(
         true,
         Some(Slot::Page),
     );
+    ai::setup(&mut commands, font.clone(), bold.clone());
+    live::setup(&mut commands, font.clone(), bold.clone());
     library::setup(&mut commands, banner, font, bold);
 }
 
@@ -282,7 +296,10 @@ pub(super) fn update(
                 "로컬 기획서 처리 및 입력 재생",
                 "Processing the local plan and replaying controls",
             ),
-            Action::Create => tr("Codex CLI로 기획서 분석 중", "Planning with Codex CLI"),
+            Action::Create => tr(
+                "제작 담당 AI로 기획서 분석 중",
+                "Planning with the selected creation AI",
+            ),
             Action::Play => tr("플레이 창 실행 중", "Game window active"),
             Action::Review => tr("검토 창 실행 중", "Review window active"),
             Action::Build => tr(
@@ -311,8 +328,14 @@ pub(super) fn update(
             trim(&job.root.to_string_lossy(), 78)
         };
     }
+    if studio.ai.busy() {
+        (status, detail) = ai::progress(&studio);
+    }
     for (panel, mut bg) in &mut panels {
         let next = match panel {
+            Panel::AiEntry if busy || studio.archive.is_some() => "#182431",
+            Panel::AiEntry if ai::over_entry(&studio) => "#31666C",
+            Panel::AiEntry => "#244D50",
             Panel::Line if hover => SEA,
             Panel::Line => "#264354",
             Panel::Button(_) if !enabled => "#182431",
@@ -322,7 +345,7 @@ pub(super) fn update(
             Panel::Button(0) => SEA,
             Panel::Button(i) if over_button(&studio, *i) => "#36516C",
             Panel::Button(_) => "#23364A",
-            Panel::Indicator if busy => "#86BFFA",
+            Panel::Indicator if busy || studio.ai.busy() => "#86BFFA",
             Panel::Indicator if studio.warning => WARN,
             Panel::Indicator => SEA,
         };
@@ -349,9 +372,9 @@ pub(super) fn update(
                     tr("빌드","Build"),tr("일반 테스트","Replay"),tr("리포트","Report")][*i];
                 (format!("{name}   F{}",5+i),if !enabled || (*i==5 && studio.report.is_none()) {"#72889D"} else if *i==0 {INK} else if matches!(*i,2|5) {SEA} else {TEXT})
             }
-            Slot::Status=>(status.clone(),if studio.warning&&!busy {WARN} else {TEXT}),
+            Slot::Status=>(status.clone(),if studio.warning&&!busy&&!studio.ai.busy() {WARN} else {TEXT}),
             Slot::Detail=>(detail.clone(),MUTED),
-            Slot::Page if studio.note.len()>2 && !busy=>(format!("Tab   {} / {}",studio.page+1,studio.note.len().div_ceil(2)),SEA),
+            Slot::Page if studio.note.len()>2 && !busy&&!studio.ai.busy()=>(format!("Tab   {} / {}",studio.page+1,studio.note.len().div_ceil(2)),SEA),
             Slot::Page=>(String::new(),MUTED),
         };
         if text.0 != content {

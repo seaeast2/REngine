@@ -11,9 +11,16 @@ pub(super) struct Report {
     root: PathBuf,
     run: String,
     digest: blake3::Hash,
+    page: Page,
 }
 
-fn path_and_digest(root: &Path, run: &str) -> crate::Result<(PathBuf, blake3::Hash)> {
+#[derive(Clone, Copy)]
+enum Page {
+    AutoPlay,
+    Autopilot,
+}
+
+fn path_and_digest(root: &Path, run: &str, page: Page) -> crate::Result<(PathBuf, blake3::Hash)> {
     if run.is_empty()
         || run.len() > 128
         || !run
@@ -22,6 +29,18 @@ fn path_and_digest(root: &Path, run: &str) -> crate::Result<(PathBuf, blake3::Ha
     {
         return Err("Invalid AutoPlay run id".into());
     }
+    let (folder, name) = match page {
+        Page::AutoPlay => ("autoplay", "report.html"),
+        Page::Autopilot => ("autopilot", "index.html"),
+    };
+    let path = local_file(root, &[folder, run], name)?;
+    let mut file = fs::File::open(&path)?;
+    let mut digest = blake3::Hasher::new();
+    std::io::copy(&mut file, &mut digest)?;
+    Ok((path, digest.finalize()))
+}
+
+pub(super) fn local_file(root: &Path, folders: &[&str], name: &str) -> crate::Result<PathBuf> {
     let mut path = std::path::absolute(root)?;
     #[cfg(windows)]
     {
@@ -32,7 +51,17 @@ fn path_and_digest(root: &Path, run: &str) -> crate::Result<(PathBuf, blake3::Ha
         }
     }
     let mut expected = path.canonicalize()?;
-    for component in [".rengine", "autoplay", run, "report.html"] {
+    for component in std::iter::once(".rengine")
+        .chain(folders.iter().copied())
+        .chain(std::iter::once(name))
+    {
+        if component.is_empty()
+            || component == "."
+            || component == ".."
+            || component.contains(['/', '\\', ':'])
+        {
+            return Err("Invalid local evidence file".into());
+        }
         path.push(component);
         expected.push(component);
         let meta = fs::symlink_metadata(&path)?;
@@ -44,35 +73,42 @@ fn path_and_digest(root: &Path, run: &str) -> crate::Result<(PathBuf, blake3::Ha
             }
         }
         if meta.is_symlink()
-            || (component == "report.html" && !meta.is_file())
-            || (component != "report.html" && !meta.is_dir())
+            || (component == name && !meta.is_file())
+            || (component != name && !meta.is_dir())
             || path.canonicalize()? != expected
         {
             return Err("Unsafe AutoPlay report path".into());
         }
     }
-    let mut file = fs::File::open(&path)?;
-    let mut digest = blake3::Hasher::new();
-    std::io::copy(&mut file, &mut digest)?;
-    Ok((path, digest.finalize()))
+    Ok(path)
 }
 
 impl Report {
     pub fn verified(root: &Path, data: &Value) -> Result<Self, String> {
+        Self::verify(root, data, Page::AutoPlay, "report")
+    }
+
+    pub fn pilot(root: &Path, data: &Value) -> Result<Self, String> {
+        Self::verify(root, data, Page::Autopilot, "summary_html")
+    }
+
+    fn verify(root: &Path, data: &Value, page: Page, key: &str) -> Result<Self, String> {
         let run = data["run_id"].as_str().ok_or("Missing AutoPlay run id")?;
-        let (path, digest) = path_and_digest(root, run).map_err(|e| e.to_string())?;
-        if data["report"].as_str().map(Path::new) != Some(path.as_path()) {
+        let (path, digest) = path_and_digest(root, run, page).map_err(|e| e.to_string())?;
+        if data[key].as_str().map(Path::new) != Some(path.as_path()) {
             return Err("Unexpected AutoPlay report path".into());
         }
         Ok(Self {
             root: root.to_path_buf(),
             run: run.to_owned(),
             digest,
+            page,
         })
     }
 
     fn checked_path(&self) -> Result<PathBuf, String> {
-        let (path, digest) = path_and_digest(&self.root, &self.run).map_err(|e| e.to_string())?;
+        let (path, digest) =
+            path_and_digest(&self.root, &self.run, self.page).map_err(|e| e.to_string())?;
         if digest != self.digest {
             return Err("AutoPlay report changed. Run the test again.".into());
         }
@@ -188,12 +224,25 @@ mod tests {
             "c:\\temp",
             "x y",
         ] {
-            assert!(path_and_digest(&root, invalid).is_err());
+            assert!(path_and_digest(&root, invalid, Page::AutoPlay).is_err());
         }
         fs::write(&path, "changed").unwrap();
         assert!(saved.checked_path().is_err());
+        let history = root.join(".rengine/autopilot/run_2/index.html");
+        fs::create_dir_all(history.parent().unwrap()).unwrap();
+        fs::write(&history, "autonomous history").unwrap();
+        let data = json!({"run_id":"run_2","summary_html":history});
+        assert_eq!(
+            Report::pilot(&root, &data).unwrap().checked_path().unwrap(),
+            history
+        );
+        assert!(Report::pilot(&root, &json!({"run_id":"run_2","summary_html":path})).is_err());
+        assert!(Report::verified(&root, &data).is_err());
+        fs::remove_file(history).unwrap();
         fs::remove_file(path).unwrap();
         for dir in [
+            ".rengine/autopilot/run_2",
+            ".rengine/autopilot",
             ".rengine/autoplay/run_1",
             ".rengine/autoplay",
             ".rengine",

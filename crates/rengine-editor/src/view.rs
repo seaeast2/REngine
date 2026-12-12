@@ -143,9 +143,15 @@ pub fn run(
     capture: Option<(u32, PathBuf)>,
     focus: Option<String>,
 ) -> Result<(), String> {
-    let mut app = setup(root, game, review, capture.as_ref().map(|c| c.0), focus)?;
+    let frame = capture
+        .as_ref()
+        .map(|c| sim::replay_at(&game, c.0))
+        .transpose()?;
+    let mut app = setup(root, game, review, frame, focus)?;
     if let Some((_, path)) = capture {
-        return screenshot(app, path);
+        return readback(app)?
+            .save_with_format(path, ::image::ImageFormat::Png)
+            .map_err(|e| e.to_string());
     }
     if app.run().is_success() {
         Ok(())
@@ -154,11 +160,20 @@ pub fn run(
     }
 }
 
+/// The Live Play child has already replayed and verified the request. Freeze
+/// that exact state while the same offscreen pipelines and assets warm up.
+pub(crate) fn live_png(root: &Path, game: Game, state: Snapshot) -> crate::Result<Vec<u8>> {
+    let app = setup(root, game, false, Some(state), None)?;
+    let mut encoded = std::io::Cursor::new(Vec::new());
+    readback(app)?.write_to(&mut encoded, ::image::ImageFormat::Png)?;
+    Ok(encoded.into_inner())
+}
+
 fn setup(
     root: &Path,
     game: Game,
     review: bool,
-    capture: Option<u32>,
+    capture: Option<Snapshot>,
     focus: Option<String>,
 ) -> Result<App, String> {
     crate::space::check_bindings(&game)?;
@@ -179,8 +194,7 @@ fn setup(
             .into_owned(),
         ..default()
     });
-    let snapshot = if let Some(tick) = capture {
-        let state = sim::replay_at(&game, tick)?;
+    let snapshot = if let Some(state) = capture {
         app.add_plugins(
             plugins
                 .set(WindowPlugin {
@@ -400,7 +414,7 @@ fn prepare_offscreen(app: &mut App, deadline: Instant) -> Result<Handle<Image>, 
     Ok(image)
 }
 
-fn screenshot(mut app: App, path: PathBuf) -> Result<(), String> {
+fn readback(mut app: App) -> Result<::image::RgbImage, String> {
     let deadline = Instant::now() + Duration::from_secs(60);
     let image = prepare_offscreen(&mut app, deadline)?;
     let (tx, rx) = mpsc::channel();
@@ -415,10 +429,7 @@ fn screenshot(mut app: App, path: PathBuf) -> Result<(), String> {
                     if frame.width() != WIDTH || frame.height() != HEIGHT {
                         return Err("unexpected capture dimensions".into());
                     }
-                    frame
-                        .into_rgb8()
-                        .save_with_format(&path, ::image::ImageFormat::Png)
-                        .map_err(|e| e.to_string())
+                    Ok(frame.into_rgb8())
                 });
             let _ = tx.send(result);
         },

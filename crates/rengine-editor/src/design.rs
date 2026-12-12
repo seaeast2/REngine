@@ -1,12 +1,17 @@
 //! Markdown to validated game data. The planner can only return declarative edits.
-use crate::{Result, assets, edit, hash, model::Game, project, template, validate};
+use crate::{
+    Result, assets, edit, hash,
+    model::Game,
+    project,
+    provider::{Provider, Settings},
+    template, validate,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
 };
 
 #[derive(Serialize, Deserialize)]
@@ -59,58 +64,6 @@ pub fn embedded(source: &str) -> Result<Option<Plan>> {
     Ok(result)
 }
 
-fn codex_path() -> PathBuf {
-    if let Some(path) = std::env::var_os("RENGINE_CODEX") {
-        return PathBuf::from(path);
-    }
-    #[cfg(windows)]
-    if let Some(roaming) = std::env::var_os("APPDATA") {
-        let path=PathBuf::from(roaming).join("npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe");
-        if path.is_file() {
-            return path;
-        }
-    }
-    "codex".into()
-}
-
-fn ask(prompt: &str) -> Result<String> {
-    ask_with_frames(prompt, &[])
-}
-
-fn ask_with_frames(prompt: &str, frames: &[PathBuf]) -> Result<String> {
-    // Start outside the project. Never interpolate a document or an answer into a shell command.
-    let mut command = Command::new(codex_path());
-    command.args([
-        "exec",
-        "--ephemeral",
-        "--skip-git-repo-check",
-        "--ignore-user-config",
-        "--sandbox",
-        "read-only",
-        "--color",
-        "never",
-    ]);
-    for path in frames {
-        command.arg("--image").arg(path);
-    }
-    let mut child=command.arg("-")
-        .current_dir(std::env::temp_dir())
-        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())
-        .spawn().map_err(|e|format!("cannot launch Codex CLI ({e}). Set RENGINE_CODEX to the executable path or use a fenced rengine plan."))?;
-    child.stdin.take().unwrap().write_all(prompt.as_bytes())?;
-    let output = child.wait_with_output()?;
-    if !output.status.success() {
-        let diagnostic = String::from_utf8_lossy(&output.stderr);
-        let last = diagnostic
-            .lines()
-            .rev()
-            .find(|s| !s.is_empty())
-            .unwrap_or("unknown error");
-        return Err(format!("Codex CLI {} {last}", output.status).into());
-    }
-    Ok(String::from_utf8(output.stdout)?)
-}
-
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Adjustment {
@@ -122,7 +75,24 @@ struct Adjustment {
 /// Revise the selected project in response to a change note, preserving the
 /// originally authored regression conditions. A new full replay may adjust inputs.
 pub fn revise(root: &Path, note: &Path, visual: bool, dry_run: bool) -> Result<Value> {
-    revise_with(root, note, visual, dry_run, ask_with_frames)
+    revise_with_provider(root, note, visual, dry_run, Settings::load()?.repair)
+}
+
+pub fn revise_with_provider(
+    root: &Path,
+    note: &Path,
+    visual: bool,
+    dry_run: bool,
+    provider: Provider,
+) -> Result<Value> {
+    revise_impl(
+        root,
+        note,
+        visual,
+        dry_run,
+        Some(provider),
+        |prompt, images| provider.ask(prompt, images, &|| false),
+    )
 }
 
 pub fn revise_with<F>(
@@ -130,6 +100,20 @@ pub fn revise_with<F>(
     note: &Path,
     visual: bool,
     dry_run: bool,
+    planner: F,
+) -> Result<Value>
+where
+    F: FnMut(&str, &[PathBuf]) -> Result<String>,
+{
+    revise_impl(root, note, visual, dry_run, None, planner)
+}
+
+fn revise_impl<F>(
+    root: &Path,
+    note: &Path,
+    visual: bool,
+    dry_run: bool,
+    provider: Option<Provider>,
     mut planner: F,
 ) -> Result<Value>
 where
@@ -197,7 +181,7 @@ where
             return Err("project or note changed during revision".into());
         }
         let proposal = (|| -> Result<_> {
-            let edits: Adjustment = serde_json::from_str(answer.trim())?;
+            let edits: Adjustment = serde_json::from_str(json_answer(&answer))?;
             if edits.operations.is_empty() {
                 return Err(format!("no edits, unmet {:?}", edits.unmet).into());
             }
@@ -221,7 +205,7 @@ where
         match proposal {
             Ok((new_id, edits, planned, tick)) => {
                 let mut report = json!({"base_revision":id,"candidate":new_id,"changes":planned["changes"],"plan":edits,
-                    "note":note_text,"won_replay_ticks":tick,"attempts":attempt,"status":"candidate"});
+                    "note":note_text,"won_replay_ticks":tick,"provider":provider,"attempts":attempt,"status":"candidate"});
                 let path = dir.join(format!("{new_id}.json"));
                 project::write(&path, &project::bytes(&report)?)?;
                 if !dry_run {
@@ -251,6 +235,16 @@ where
     unreachable!()
 }
 
+fn json_answer(reply: &str) -> &str {
+    let draft = reply.trim();
+    draft
+        .strip_prefix("```json")
+        .or_else(|| draft.strip_prefix("```"))
+        .and_then(|s| s.strip_suffix("```"))
+        .unwrap_or(draft)
+        .trim()
+}
+
 pub fn generate<F>(root: &Path, source: &str, mut planner: F) -> Result<(Plan, Game, u32)>
 where
     F: FnMut(&str) -> Result<String>,
@@ -267,13 +261,7 @@ where
             feedback
         );
         let reply = planner(&prompt)?;
-        let draft = reply.trim();
-        let draft = draft
-            .strip_prefix("```json")
-            .or_else(|| draft.strip_prefix("```"))
-            .and_then(|s| s.strip_suffix("```"))
-            .unwrap_or(draft)
-            .trim();
+        let draft = json_answer(&reply);
         project::write(
             &workspace.join(format!("draft-{attempt}.txt")),
             draft.as_bytes(),
@@ -306,10 +294,42 @@ where
 
 pub fn create(source_path: &Path, root: &Path, offline: bool) -> Result<Value> {
     let source = fs::read_to_string(source_path)?;
-    create_text(&source, root, offline)
+    create_impl(&source, root, offline, None, Some(source_path), &|| false)
+}
+
+pub fn create_with_provider(
+    source_path: &Path,
+    root: &Path,
+    offline: bool,
+    provider: Provider,
+    cancel: &dyn Fn() -> bool,
+) -> Result<Value> {
+    let source = fs::read_to_string(source_path)?;
+    create_impl(
+        &source,
+        root,
+        offline,
+        Some(provider),
+        Some(source_path),
+        cancel,
+    )
 }
 
 pub fn create_text(source: &str, root: &Path, offline: bool) -> Result<Value> {
+    create_impl(source, root, offline, None, None, &|| false)
+}
+
+fn create_impl(
+    source: &str,
+    root: &Path,
+    offline: bool,
+    selected: Option<Provider>,
+    original: Option<&Path>,
+    cancel: &dyn Fn() -> bool,
+) -> Result<Value> {
+    if cancel() {
+        return Err("AI request cancelled".into());
+    }
     let source = source.trim_start_matches('\u{feff}');
     if source.trim().is_empty() {
         return Err("empty design".into());
@@ -318,6 +338,13 @@ pub fn create_text(source: &str, root: &Path, offline: bool) -> Result<Value> {
     if offline && block.is_none() {
         return Err("--offline requires a fenced rengine JSON block".into());
     }
+    // Embedded plans are entirely local even if the user's AI configuration
+    // is missing, corrupt, or points to an unavailable executable.
+    let provider = match (&block, selected) {
+        (Some(_), _) => None,
+        (None, Some(p)) => Some(p),
+        (None, None) => Some(Settings::load()?.create),
+    };
     fs::create_dir_all(root)?;
     if root.join("game.json").try_exists()? {
         return Err("project exists. use plan_changes for an existing game".into());
@@ -340,13 +367,25 @@ pub fn create_text(source: &str, root: &Path, offline: bool) -> Result<Value> {
             let game = compile(root, &plan)?;
             (plan, game, 0)
         }
-        None => generate(root, source, ask)?,
+        None => {
+            let p = provider.ok_or("Missing AI provider")?;
+            generate(root, source, |prompt| p.ask(prompt, &[], cancel))?
+        }
     };
+    if cancel() {
+        return Err("AI request cancelled".into());
+    }
+    if let Some(path) = original
+        && fs::read_to_string(path)?.trim_start_matches('\u{feff}') != source
+    {
+        return Err("source design changed while planning".into());
+    }
     if fs::read_to_string(&design)?.trim_start_matches('\u{feff}') != source {
         return Err("game-design.md changed while planning".into());
     }
     let revision = project::init(root, game)?;
-    let report = json!({"revision":revision,"plan":plan,"design_hash":hash(source.as_bytes()),"codex_attempts":attempts,
+    let report = json!({"revision":revision,"plan":plan,"design_hash":hash(source.as_bytes()),"provider":provider,"attempts":attempts,
+        "codex_attempts":if provider==Some(Provider::Codex){attempts}else{0},
         "status":if plan.unmet.is_empty() {"replay_passed"}else{"partial"}});
     project::write(&root.join(".rengine/plan.json"), &project::bytes(&report)?)?;
     Ok(report)

@@ -4,6 +4,13 @@ use std::{env, fs, path::Path};
 
 const HELP: &str = r#"REngine Editor
   rengine studio [--project <folder>]   launch the drag-and-drop editor
+  rengine ai [--create codex --test claude --repair codex --verify claude]
+      [--rounds 1..10 --runs 12..10000 --target 1..100 --apply|--review]
+  rengine autopilot <project> [--design <brief.md>] [same options as ai, for this run]
+  rengine autopilot <project> --status | --cancel <run_id>
+  rengine live <project> [--design <brief.md>] [--mode hybrid|state|vision] [--turns 1..60]
+      [--test codex|claude --repair codex|claude --verify codex|claude --rounds N --runs N --target N --review|--apply]
+  rengine ai --live|--batch [--mode hybrid|state|vision --turns N]
   rengine create <design.md> <project> [--offline] [--no-package] [--no-capture]
   rengine revise <note.md> <project> [--visual] [--dry-run]
   rengine <design.md>                   create adjacent project and tested package
@@ -29,7 +36,8 @@ const HELP: &str = r#"REngine Editor
   rengine mcp <project>                 run stdio MCP server
   rengine benchmark                     measure two and 66 district simulation
   rengine benchmark --frames [--expanded]   time offscreen rendering and zone transitions
-Plain Markdown is sent to your configured Codex CLI. A fenced rengine JSON block runs locally."#;
+Plain Markdown uses the selected creation CLI. Embedded rengine plans compile locally.
+Autopilot sends game data to the assigned providers, including for embedded projects."#;
 
 fn main() {
     match run() {
@@ -92,6 +100,8 @@ fn run() -> Result<Option<Value>> {
             return Ok(None);
         }
         "tools" => json!(mcp::definitions()),
+        "ai" | "autopilot" | "live" => rengine_editor::autopilot::cli(op, &args[1..])?,
+        "live-frame" => rengine_editor::live_frame::worker(Path::new(arg(1)?))?,
         "autoplay" | "reproduce" | "autoplay-frame" => {
             rengine_editor::autoplay::cli(op, Path::new(arg(1)?), &args[2..])?
         }
@@ -126,7 +136,10 @@ fn run() -> Result<Option<Value>> {
             };
             let mut report = if op == "revise" {
                 if flag("--offline") {
-                    return Err("revise uses Codex CLI. use plan_changes for local edits".into());
+                    return Err(
+                        "revise uses the selected external AI. use plan_changes for local edits"
+                            .into(),
+                    );
                 }
                 let revision = design::revise(&root, source, flag("--visual"), flag("--dry-run"))?;
                 if flag("--dry-run") {

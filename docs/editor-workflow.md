@@ -4,7 +4,7 @@
 
 ## 사용자가 주는 것과 만드는 것
 
-최소 입력은 UTF-8 Markdown 한 파일이다. 어떤 행동을 반복하는지, 무엇을 달성해야 하는지, 실패와 재시도 규칙은 무엇인지 기획서에 쓰면 생성 결과를 판정하기 쉽다. 모델은 설치된 Codex CLI를 읽기 전용으로 실행한다. Markdown을 표준 입력으로 전달하고 답변의 JSON만 편집 명령으로 파싱한다. 모델이 작성한 셸 명령이나 Rust 소스를 실행하는 단계는 없다.
+최소 입력은 UTF-8 Markdown 한 파일이다. 어떤 행동을 반복하는지, 무엇을 달성해야 하는지, 실패와 재시도 규칙은 무엇인지 기획서에 쓰면 생성 결과를 판정하기 쉽다. [AI Provider Manager](ai-provider-manager.md)에서 역할별로 Codex CLI와 Claude Code CLI를 선택한다. 편집기는 Markdown을 표준 입력으로 전달하고 답변의 JSON만 편집 명령으로 파싱한다. 모델이 작성한 셸 명령이나 Rust 소스를 실행하는 단계는 없다.
 
 거의 같은 기획으로 여러 안을 비교할 때는 생성된 `.rengine/plan.json`의 `plan` 객체를 Markdown의 `rengine` 코드 블록 하나에 넣는다. 해당 블록이 있으면 산문을 다시 해석하지 않는다. 이미지를 포함한 리소스는 프로젝트의 `assets/`에 두고 기획 명령에서 경로와 라이선스를 지정한다. 자동 다운로드, 외부 이미지·음악 생성과 사용권 확보는 제공하지 않는다.
 
@@ -15,6 +15,7 @@
 | `.rengine/planning/` | 자유 서술에서 나온 각 시도와 오류. 최대 세 번 시도한다. |
 | `.rengine/plan.json` | 처음 채택한 명령, 기획 해시, 모델 호출 횟수와 남은 요구사항 |
 | `.rengine/revisions/` | `revise`의 변경 요청과 검증된 후보 기록 |
+| `.rengine/autopilot/` | 자율 실행 진행 현황과 AI 판단, [Live Play](ai-live-play.md) 입력 리플레이와 장면, 동일 조건 재검증 기록 |
 | `.rengine/candidates/`, `.rengine/history/` | 아직 적용하지 않은 파일과 복구할 이전 파일 |
 | `.rengine/preview.html` | 기획 문서, 씬 지도, 카탈로그, 검색과 속성 검토 |
 | `.rengine/evidence/`, `.rengine/frames/` | 리비전과 틱으로 연결된 관측, 회귀 조건, 플레이 이벤트와 PNG |

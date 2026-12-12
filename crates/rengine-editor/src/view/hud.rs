@@ -5,8 +5,7 @@ use bevy::text::FontSize;
 pub(super) struct Widgets(Vec<Widget>);
 
 fn contains(w: &Widget, p: Vec2) -> bool {
-    let [x, y, width, height] = w.rect;
-    (x..x + width).contains(&p.x) && (y..y + height).contains(&p.y)
+    crate::live_frame::contains(w, p.to_array())
 }
 
 impl Widgets {
@@ -23,8 +22,7 @@ fn visible(w: &Widget, view: &View) -> bool {
     if view.review.is_some() {
         w.phase == "review"
     } else {
-        (w.phase == "all" || w.phase == view.snapshot.phase)
-            && (w.text != "{message}" || !view.snapshot.message.is_empty())
+        crate::live_frame::visible(w, &view.snapshot)
     }
 }
 

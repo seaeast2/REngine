@@ -1,5 +1,6 @@
 pub mod api;
 pub mod assets;
+pub mod autopilot;
 pub mod autoplay;
 pub mod design;
 pub mod edit;
@@ -7,6 +8,7 @@ pub mod evidence;
 pub mod jobs;
 #[cfg(feature = "render")]
 pub mod launcher;
+pub mod live_frame;
 pub mod mcp;
 pub mod model;
 pub mod motion;
@@ -14,6 +16,7 @@ pub mod navigation;
 pub mod package;
 pub mod preview;
 pub mod project;
+pub mod provider;
 pub mod sim;
 pub mod space;
 pub mod template;
