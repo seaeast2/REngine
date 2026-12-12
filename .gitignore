@@ -24,3 +24,7 @@ rustc-ice-*.txt
 #.idea/
 
 Projects/
+__pycache__/
+
+# Local outputs of dragging a sample design onto the editor
+/examples/*.rengine/

@@ -1,0 +1,30 @@
+[package]
+name = "rengine-editor"
+version = "0.1.0"
+edition = "2024"
+publish = false
+default-run = "rengine"
+
+[[bin]]
+name = "rengine"
+path = "src/main.rs"
+
+[features]
+default = ["render"]
+render = ["bevy/2d", "bevy/3d", "bevy/ui_bevy_render", "bevy/bevy_audio", "bevy/jpeg", "bevy/wav", "bevy/vorbis"]
+
+[dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = ["std"] }
+blake3 = "1"
+gltf = { version = "1.4", default-features = false, features = ["names", "utils"] }
+base64 = "0.23"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+flate2 = "1"
+tar = { version = "0.4.46", default-features = false }
+zip = { version = "2.4.2", default-features = false, features = ["deflate-flate2", "flate2"] }
+ufbx = "0.11.7"
+nanomp3 = { version = "0.2", default-features = false, features = ["std"] }
+hound = "3.5"

@@ -1,0 +1,12 @@
+[workspace]
+members = ["crates/rengine-editor", "crates/rengine-playtest"]
+default-members = ["crates/rengine-editor"]
+exclude = ["Projects"]
+resolver = "3"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+opt-level = 2
+strip = "debuginfo"

@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'nonce-REngineAutoPlayV1'">
+<title>REngine AutoPlay · 플레이 진단</title>
+<style>
+:root{color-scheme:dark;--sky:#0c131d;--panel:#121e2b;--line:#2a3a49;--sub:#a1b6c7;--white:#edf5fa;--sea:#80e8c3;--blue:#91c6ff;--amber:#ffca85;--rose:#ffa29d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--white);font:15px/1.58 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,pre{margin:0}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.3;letter-spacing:-.055em}
+h2{font-size:21px;letter-spacing:-.04em}
+h3{font-size:16px}
+small,.note{color:var(--sub);font-size:13px}
+strong{color:var(--white)}
+a{color:var(--sub);text-decoration:none}
+a:hover{color:var(--sea)}
+button,input,select,.file{background:#182938;color:inherit;border:1px solid #314455;border-radius:8px;padding:9px 13px;font:inherit;font-size:14px;min-width:0}
+button,select,.file,summary{cursor:pointer}
+button:hover:not(:disabled),.file:hover,button.active{background:#203d45;border-color:#519480;color:var(--sea)}
+button:disabled{opacity:.44;cursor:default}
+button.primary{background:var(--sea);color:#0d2830;font-weight:700;border-color:transparent}
+button.primary:hover:not(:disabled){background:#a5f6d9;color:#0d2830}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+[hidden]{display:none!important}
+code,pre,.num{font-family:Consolas,ui-monospace,monospace}
+code,pre{white-space:pre-wrap;word-break:break-all;font-size:13px}
+pre{padding:15px;background:#0d1723;border-radius:10px;max-height:340px;overflow:auto;margin-top:12px}
+header{border-bottom:1px solid var(--line)}
+.wrap{width:min(1230px,92%);margin:auto}
+.row,nav,.tools,.brand,.badge,.failure,.tabs,.step,.bar-head{display:flex;align-items:center;gap:11px}
+.row{justify-content:space-between;flex-wrap:wrap}
+header .row{min-height:75px;padding:14px 0}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.04em}
+.brand span{background:var(--sea);color:#10303a;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;font-size:21px}
+.brand b{color:var(--sea);font-size:14px;letter-spacing:.02em}
+nav{gap:24px;font-size:14px;flex-wrap:wrap}
+main{padding-top:32px}
+.hero{margin-bottom:22px}
+.kicker{font:700 12px/1.6 Consolas,monospace;letter-spacing:.15em;color:var(--sea);margin-bottom:6px}
+.meta{margin-top:8px;display:flex;gap:16px;flex-wrap:wrap}
+.grid{display:grid;gap:16px}
+.cards{grid-template-columns:1.12fr 1fr}
+.card{border-radius:16px;border:1px solid var(--line);background:var(--panel);padding:23px;min-width:0}
+.card .note,.lead,.spaced{margin-top:10px}
+.lead{font-size:14px;color:#c4d1dd}
+.donut{display:grid;place-items:center;min-width:145px;width:145px;height:145px;border-radius:50%;background:conic-gradient(var(--sea) var(--turn,0%),#2b3e4d 0)}
+.ring{border-radius:inherit;width:124px;height:124px;display:flex;align-items:center;justify-content:center;flex-direction:column;background:var(--panel)}
+.ring strong{font-size:31px;color:var(--sea);letter-spacing:-.06em}
+.score{display:flex;align-items:center;gap:26px;margin:22px 0 12px}
+.score>div:last-child{flex:1;min-width:0}
+.fact{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px;color:var(--sub)}
+.fact:last-child{border:0}
+.fact strong{text-align:right}
+.badge{display:inline-flex;gap:6px;color:var(--blue);background:#1d3247;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px}
+.ok{color:var(--sea)}
+.warn{color:var(--amber)}
+.bad{color:var(--rose)}
+.badge.ok{background:#1c3838}
+.badge.warn{background:#3a3228}
+.badge.bad{background:#3e292d}
+.stat-grid{grid-template-columns:repeat(3,1fr);margin-top:16px;gap:8px}
+.stat{background:#0d1723;padding:11px 14px;border:1px solid #213244;border-radius:10px}
+.stat strong{display:block;font-size:24px}
+.warning{padding:13px 19px;border-radius:10px;background:#392f24;border:1px solid #594735;color:var(--amber);margin-top:12px}
+section{margin:24px 0;scroll-margin-top:16px}
+.timing{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:16px;max-height:360px;overflow:auto}
+.offsets{display:flex;gap:2px;margin:9px 0 3px}
+.offsets span{flex:1;text-align:center;color:var(--sea);font:11px/25px Consolas,monospace;border-radius:3px;background:#1c3838}
+.offsets span.bad{background:#3e292d;color:var(--rose)}
+.offsets span:nth-child(7){margin-left:5px}
+.segment{padding:13px;background:#0d1723;border-radius:10px}
+.bar-head{justify-content:space-between;font-size:14px}
+.bar{height:6px;background:#304152;border-radius:6px;margin:11px 0 7px;overflow:hidden}
+.bar i{display:block;background:var(--sea);height:100%}
+.bar i.tight{background:var(--amber)}
+.tabs,.tools{gap:8px;flex-wrap:wrap}
+.tabs button{border-radius:99px;font-size:13px;padding:7px 13px}
+.tools{margin:16px 0}
+.tools input{flex:1;min-width:145px}
+.log{grid-template-columns:minmax(295px,.85fr) minmax(0,1.35fr);gap:20px}
+.failure{background:transparent;width:100%;text-align:left;gap:12px;padding:13px 10px;min-height:66px;border:1px solid transparent;border-bottom-color:var(--line)}
+.failure .num{width:50px;color:var(--sub)}
+.failure .body{flex:1;min-width:0}
+.failure .body span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.failure small{display:block}
+.pagination{margin-top:14px}
+.pagination button{font-size:13px;padding:6px 12px}
+.detail{padding:18px;background:#0d1723;border-radius:12px;border:1px solid #233345;min-width:0}
+.frame{width:100%;padding:0;display:block;border:1px solid #384960;margin-top:13px;overflow:hidden;cursor:zoom-in}
+.frame img{width:100%;max-height:310px;object-fit:contain;display:block;background:#080f15}
+.placeholder{margin-top:10px;background:#152231;padding:16px 13px;border-radius:9px;color:var(--sub);font-size:13px}
+.step{font-size:13px;color:var(--sub);flex-wrap:wrap;margin-top:9px}
+.command{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.command textarea{width:100%;background:#182938;color:inherit;border:1px solid #314455;border-radius:8px;padding:9px 13px;resize:vertical;font:13px/1.6 Consolas,monospace;min-width:0;word-break:break-all}
+.delta{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:16px}
+.delta strong{display:block;font-size:18px;letter-spacing:-.025em}
+details{margin-top:14px}
+summary{color:var(--blue)}
+#compareFile{max-width:100%}
+footer{color:var(--sub);padding:22px 0 38px;border-top:1px solid var(--line);font-size:13px}
+dialog{color:var(--white);background:#0a1019;border:1px solid var(--line);border-radius:16px;padding:15px;max-width:96vw}
+dialog::backdrop{background:#03070cdd}
+dialog img{max-width:90vw;max-height:78vh;display:block;margin:12px auto 0}
+@media(min-width:1190px){.delta{grid-template-columns:1.8fr repeat(7,minmax(0,1fr))}}
+@media(max-width:950px){.cards,.log{grid-template-columns:1fr}.stat-grid{grid-template-columns:repeat(3,1fr)}.log{gap:14px}.failure{min-height:52px}.card{padding:18px}}
+@media(max-width:540px){.score{flex-wrap:wrap;justify-content:center;gap:12px}.score>div:last-child{flex-basis:100%}.stat-grid{grid-template-columns:repeat(2,1fr)}nav{gap:14px}h2{font-size:18px}.card{padding:14px}.failure{padding:9px 6px;gap:5px}.failure .num{width:45px}.badge{padding:4px 7px}.meta{gap:8px}.tools select,.tools input{flex:1 1 100%}.command input{min-width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap row">
+<div class="brand"><span>R</span> REngine <b>AutoPlay</b></div>
+<nav aria-label="리포트 탐색"><a href="#overview">결과 요약</a><a href="#timing">입력 길이</a><a href="#cases">실패 내역</a><a href="#compare">수정 전후</a></nav>
+</div></header>
+<main class="wrap">
+<noscript>이 리포트는 브라우저의 로컬 JavaScript 실행이 필요합니다.</noscript>
+<div class="hero row" id="overview">
+<div><div class="kicker">AUTOPLAY   /   LOCAL REPORT</div><h1 id="title"></h1>
+<div class="note meta"><span id="run"></span><span id="revision"></span><span id="seed"></span></div></div>
+<span id="runCount" class="badge"></span>
+</div>
+<div class="grid cards">
+<div class="card">
+<div class="row"><h2>입력 변형 통과율</h2><span class="badge" id="search"></span></div>
+<div class="score">
+<div class="donut" id="donut"><div class="ring"><strong id="rate">—</strong><small id="passed"></small></div></div>
+<div id="facts"></div>
+</div>
+<div class="note" id="method"></div>
+</div>
+<div class="card">
+<div class="row"><h2>확인할 구간</h2><span class="badge" id="attention"></span></div>
+<div id="issues" class="grid stat-grid"></div>
+<p class="note">같은 현상이 반복된 구간은 한 번만 셉니다. 정상 패배와 미완료는 아래 실패 내역에서 별도로 볼 수 있습니다.</p>
+</div>
+</div>
+<div id="warnings"></div>
+<section id="timing" class="card">
+<div class="row"><h2>입력 길이별 통과율</h2><small>주황색 막대는 입력 변화에 민감한 구간입니다.</small></div>
+<div class="note">한 구간의 입력 길이를 원래보다 1~6틱 줄이거나 늘렸습니다. <span class="ok">민트색은 통과</span>, <span class="bad">붉은색은 실패</span>를 나타냅니다.</div>
+<div id="bars" class="timing"></div>
+</section>
+<section id="cases" class="card">
+<div class="row"><h2>실패 내역 <small id="results" aria-live="polite"></small></h2>
+<div class="tabs" id="tabs" aria-label="실패 범위">
+<button data-mode="all">전체</button><button data-mode="issue">이상 징후</button><button data-mode="explore">탐색</button><button data-mode="capture">캡처 있음</button>
+</div></div>
+<div class="tools">
+<select id="kind" aria-label="실패 유형"><option value="">모든 유형</option></select>
+<input type="search" id="query" aria-label="실패 내역 검색" placeholder="실행 번호, 액터, 입력 변경 또는 설명 검색">
+<button id="clear">필터 해제</button></div>
+<div class="grid log" id="log">
+<div><div id="records"></div><div class="row pagination"><button id="back">이전</button><small id="pages"></small><button id="forward">다음</button></div></div>
+<article class="detail" id="detail" aria-live="polite"></article>
+</div><div id="empty" class="placeholder" hidden></div>
+</section>
+<section id="compare" class="card">
+<div class="row"><h2>수정 전후 비교</h2><small>제안된 변경은 프로젝트에 자동 적용되지 않습니다.</small></div>
+<div id="fix"></div>
+<details><summary>이전 실행과 비교하기</summary>
+<p class="note">이전 실행 폴더의 report.json을 선택하세요. 선택한 파일은 이 페이지 안에서만 읽습니다.</p>
+<input class="spaced" type="file" id="compareFile" accept=".json,application/json" aria-label="이전 report.json">
+<div id="previous" aria-live="polite"></div>
+</details>
+</section>
+<footer>REngine AutoPlay · 결과는 테스트한 입력 범위에만 해당합니다. 이 페이지는 데이터를 외부로 전송하지 않습니다. 캡처를 보려면 리포트 폴더 구조를 유지하세요.</footer>
+</main>
+<dialog id="zoom"><div class="row"><strong id="zoomTitle"></strong><button id="closeZoom">닫기</button></div><img alt="실패 화면 확대" id="zoomImage"></dialog>
+<script type="application/json" id="report" nonce="REngineAutoPlayV1">__AUTOPLAY_PAYLOAD__</script>
+<script nonce="REngineAutoPlayV1">
+"use strict";
+const $ = id => document.getElementById(id);
+const report = JSON.parse($("report").textContent);
+const summary = report.summary || {}, search = report.search || {};
+const rows = Array.isArray(report.failures) ? report.failures.slice().sort((a,b)=>Number(!!imagePath(b))-Number(!!imagePath(a))) : [];
+const fmt = n => Number.isFinite(n) ? n.toLocaleString("ko-KR") : "—";
+const pct = n => Number.isFinite(n) ? n.toFixed(1) + "%" : "—";
+const str = x => x == null ? "" : typeof x === "object" ? JSON.stringify(x) : String(x);
+function elem(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = str(text);
+  return node;
+}
+function fact(card, key, value) {
+  const entry = elem("div", null, "fact");
+  entry.append(elem("span",key),elem("strong",value));
+  card.append(entry);
+}
+const issues = { stuck:"고립", blocked:"진행 차단", out_of_bounds:"영역 이탈", collision:"충돌 의심", invalid:"잘못된 상태", tight:"입력 여유 부족" };
+const labels = { ...issues, lost:"패배", incomplete:"미완료" };
+const mutationLabels = { duration:"길이 변경", delay:"시점 변경", gap:"입력 끊김", drift:"이동량 감소", drop:"누락", repeat:"중복 입력", wrong_button:"다른 버튼", steering:"방향 전환", terrain:"지형 탐색", explore:"UI 탐색", timing:"입력 길이 정밀 검사" };
+const mutation = row => Object.hasOwn(mutationLabels,row.mutation) ? mutationLabels[row.mutation] : str(row.mutation);
+const issue = row => Object.hasOwn(issues,row.kind) || (row.mutation === "timing" && report.timings?.some(t=>t.site===row.site && t.tight));
+const kind = row => Object.hasOwn(labels,row.kind) ? labels[row.kind] : str(row.kind);
+const title = report.title || "제목 없는 프로젝트";
+document.title = title + " · REngine AutoPlay";
+$("title").textContent = title;
+$("run").textContent = "실행 " + report.run_id;
+$("revision").textContent = "리비전 " + str(report.revision).slice(0,12);
+$("revision").title = str(report.revision);
+$("seed").textContent = "시드 " + str(report.seed);
+$("runCount").textContent = fmt(report.runs) + "회 실행" + (report.unique_inputs ? "  ·  서로 다른 입력 " + fmt(report.unique_inputs) + "개" : "");
+$("rate").textContent = summary.variants ? pct(summary.rate) : "—";
+$("passed").textContent = fmt(summary.passed) + " / " + fmt(summary.variants) + "회";
+$("donut").style.setProperty("--turn", (summary.variants ? Math.max(0,Math.min(100,summary.rate)) : 0) + "%");
+$("search").textContent = search.won ? "새 클리어 경로 발견" : search.source === "authored" ? "기존 성공 경로 사용" : "부분 경로 사용";
+$("search").className = "badge " + (search.won ? "ok" : "warn");
+fact($("facts"), "입력 변형", fmt(summary.variants) + "회");
+fact($("facts"), "탐색 실행", fmt(summary.explorations) + "회");
+fact($("facts"), "전체 실패 · 탐색 포함", fmt(summary.failed) + "회");
+if (typeof report.regression === "boolean") fact($("facts"), "기존 회귀 검사", report.regression ? "통과" : "실패");
+const method = [search.method, search.objective].filter(Boolean).map(str).join("  ·  ");
+$("method").textContent = "통과율 계산에서 탐색은 제외합니다. " + (method ? "탐색 방식 " + method + "  ·  " : "") +
+  "평가 " + fmt(search.evaluations) + "회  ·  기준 입력 " + fmt(search.ticks) + "틱";
+let areas = 0;
+for (const [key,name] of Object.entries(issues)) {
+  const node = elem("div",null,"stat");
+  if (summary[key]) areas++;
+  node.append(elem("small",name),elem("strong",fmt(summary[key]),summary[key] ? "warn" : "ok"));
+  $("issues").append(node);
+}
+$("attention").textContent = areas ? areas + "개 유형 검토" : "감지된 징후 없음";
+$("attention").className = "badge " + (areas ? "warn" : "ok");
+for (const warning of report.warnings || []) $("warnings").append(elem("div",warning,"warning"));
+for (const t of report.timings || []) {
+  const node = elem("div",null,"segment");
+  const label = elem("div",null,"bar-head");
+  label.append(elem("strong","입력 " + fmt(t.site)), elem("span",t.samples ? pct(t.rate) : "—", t.tight ? "warn" : "ok"));
+  const bar = elem("div",null,"bar"), fill = elem("i",null,t.tight ? "tight" : "");
+  fill.style.width = Math.max(0,Math.min(100,t.rate || 0)) + "%";
+  bar.append(fill);
+  node.append(label,bar,elem("small",fmt(t.passed) + " / " + fmt(t.samples) + "회" + (t.tight ? "   ·   여유 부족" : "")));
+  const offsets = elem("div",null,"offsets");
+  for (const [offset,passed] of t.offsets || []) {
+    const cell = elem("span", (offset>0?"+":"") + offset, passed ? "" : "bad");
+    cell.title = cell.textContent + "틱 " + (passed ? "통과" : "실패");
+    cell.setAttribute("aria-label",cell.title);
+    offsets.append(cell);
+  }
+  node.append(offsets);
+  $("bars").append(node);
+}
+if (!$("bars").childElementCount) $("bars").append(elem("small","측정할 입력 시점이 없습니다."));
+
+function imagePath(row) {
+  if (typeof row.image !== "string") return "";
+  const segments = row.image.replace(/\\/g,"/").split("/");
+  if (!segments.every(part => /^[a-z0-9_-][a-z0-9_.-]*$/i.test(part) && !part.endsWith("."))) return "";
+  return /\.png$/i.test(row.image) ? "./" + segments.join("/") : "";
+}
+// Reconstruct a fixed PowerShell command. Never execute or paste arbitrary
+// command text from the report or a user-selected comparison file.
+function reproduce(row) {
+  if (!/^[a-z0-9_-]{1,128}$/i.test(report.run_id) || !Number.isSafeInteger(row.index) || row.index < 1) return "";
+  const quote = path => typeof path === "string" && path && !/[\u0000-\u001f\u2018-\u201b\u2028\u2029]/.test(path)
+    ? "'" + path.replace(/'/g,"''") + "'" : "";
+  const exe = quote(report.program);
+  const root = quote(report.project) || ".";
+  return (exe ? "& " + exe : "rengine") + " reproduce " + root + " " + report.run_id + " " + row.index;
+}
+function showDetail(row) {
+  const target = $("detail");
+  target.replaceChildren();
+  const heading = elem("div",null,"row");
+  heading.append(elem("h3","#" + row.index + "   " + kind(row)),
+    elem("span",row.confirmed ? "재현 확인" : "미확인","badge " + (row.confirmed ? "ok" : "warn")));
+  target.append(heading);
+  const src = imagePath(row);
+  const fallback = elem("div","대표 화면이 없습니다. 아래 명령으로 재현해 캡처할 수 있습니다.","placeholder");
+  if (src) {
+    const frame = elem("button",null,"frame"), image = elem("img");
+    image.alt = "실행 " + row.index + "의 " + row.tick + "틱 화면 확대";
+    image.onerror = () => frame.replaceWith(fallback);
+    frame.append(image);
+    target.append(frame);
+    image.src = src;
+    frame.onclick = () => {
+      $("zoomTitle").textContent = "실행 #" + row.index + "  ·  " + row.tick + "틱";
+      $("zoomImage").src = src;
+      $("zoom").showModal();
+    };
+  } else target.append(fallback);
+  const details = elem("div",null,"step");
+  const coords = Array.isArray(row.player) ? row.player.map(n=>Number.isFinite(n)?n.toFixed(2):"—").join(", ") : "";
+  const phase = new Map([["playing","진행 중"],["lost","패배"],["won","승리"],["title","시작 화면"]]).get(row.phase);
+  for (const item of [row.exploration ? "탐색" : "입력 변형", fmt(row.tick) + "틱", phase,
+    row.actor ? "액터 " + row.actor : "", coords ? "좌표 " + coords : ""]) {
+    if (item) details.append(elem("span",item));
+  }
+  target.append(details,elem("p",row.detail || "추가 진단 없음","lead"));
+  if (row.mutation) target.append(elem("p","입력 " + (row.site || "") + "   ·   " + mutation(row) +
+    (row.mutation==="timing" ? "   " + (row.offset>0?"+":"") + row.offset + "틱" : ""),"note"));
+  if (row.replay) target.append(elem("p","입력 파일   " + row.replay,"note"));
+  const cmd = reproduce(row);
+  if (!cmd) return;
+  const actions = elem("div",null,"command"), input = elem("textarea"), copy = elem("button","재현 명령 복사","primary");
+  input.rows = 3;
+  input.readOnly = true;
+  input.value = cmd;
+  input.setAttribute("aria-label","재현 명령");
+  input.onclick = () => input.select();
+  const watch = elem("button","실시간 재생 명령 복사");
+  async function copyCommand(button, command) {
+    input.value = command;
+    copy.textContent = "재현 명령 복사";
+    watch.textContent = "실시간 재생 명령 복사";
+    try {
+      await navigator.clipboard.writeText(command);
+      button.textContent = "복사 완료";
+    } catch {
+      input.focus();
+      input.select();
+      button.textContent = "Ctrl + C로 복사";
+    }
+  };
+  copy.onclick = () => copyCommand(copy,cmd);
+  watch.onclick = () => copyCommand(watch,cmd+" --watch");
+  input.style.flexBasis = "100%";
+  actions.append(input,copy,watch);
+  target.append(actions,elem("div",cmd.includes(" reproduce . ") ? "프로젝트 폴더의 PowerShell에서 실행하세요." : "PowerShell에서 실행하세요.","note"),
+    elem("div","실시간 재생    Space 일시 정지   ·   → 한 틱 진행   ·   R 처음부터","note"));
+}
+$("closeZoom").onclick = () => $("zoom").close();
+let mode = "all", page = 0, chosen = null;
+const pageSize = 7;
+function render() {
+  const query = $("query").value.toLowerCase().trim().replace(/^#/,"");
+  const matching = rows.filter(row =>
+    (!query || [row.index,row.actor,row.detail,row.mutation,mutation(row),kind(row)].some(v=>str(v).toLowerCase().includes(query))) &&
+    (!$("kind").value || $("kind").value === row.kind) &&
+    (mode === "all" || (mode === "issue" && issue(row)) || (mode === "explore" && row.exploration) ||
+     (mode === "capture" && imagePath(row))));
+  const pages = Math.ceil(matching.length/pageSize);
+  page = Math.max(0, Math.min(page,pages-1));
+  const shown = matching.slice(page*pageSize,(page+1)*pageSize);
+  if (!shown.includes(chosen)) chosen = shown[0];
+  $("results").textContent = fmt(matching.length) + " / " + fmt(rows.length) + "건" + (matching.some(imagePath) ? "   ·   캡처 우선" : "");
+  $("log").hidden = !matching.length;
+  $("empty").hidden = !!matching.length;
+  $("empty").textContent = rows.length ? "조건에 맞는 실패 기록이 없습니다." : "기록된 실패가 없습니다.";
+  $("records").replaceChildren();
+  for (const button of $("tabs").children) {
+    button.classList.toggle("active",button.dataset.mode===mode);
+    button.setAttribute("aria-pressed",String(button.dataset.mode===mode));
+  }
+  for (const row of shown) {
+    const button = elem("button",null,"failure");
+    const body = elem("span",null,"body");
+    body.append(elem("span",kind(row) + (row.actor ? "   ·   " + row.actor : "")),
+      elem("small",fmt(row.tick) + "틱   ·   " + (row.exploration ? "탐색" : "입력 변형")));
+    button.append(elem("span","#"+row.index,"num"),body);
+    if (imagePath(row)) button.append(elem("span","캡처","badge"));
+    button.classList.toggle("active",row===chosen);
+    button.setAttribute("aria-pressed",String(row===chosen));
+    button.onclick = () => {
+      chosen = row;
+      render();
+      $("records").children[shown.indexOf(row)].focus({preventScroll:true});
+      if (window.matchMedia("(max-width:950px)").matches) $("detail").scrollIntoView({block:"start"});
+    };
+    $("records").append(button);
+  }
+  $("pages").textContent = (page+1) + " / " + pages;
+  $("back").disabled = !page;
+  $("forward").disabled = page+1>=pages;
+  if (chosen) showDetail(chosen);
+}
+for (const id of new Set(rows.map(row=>row.kind))) {
+  const option = elem("option",kind({kind:id}));
+  option.value = id;
+  $("kind").append(option);
+}
+function resetPage() { page = 0; chosen = null; render(); }
+for (const button of $("tabs").children) button.onclick = () => { mode = button.dataset.mode; resetPage(); };
+$("kind").onchange = $("query").oninput = resetPage;
+$("clear").onclick = () => { $("query").value = $("kind").value = ""; mode="all"; resetPage(); };
+$("back").onclick = () => { page--; render(); };
+$("forward").onclick = () => { page++; render(); };
+render();
+
+function compare(target, before, after) {
+  const grid = elem("div",null,"grid delta");
+  for (const [key,label] of Object.entries({rate:"변형 통과율",failed:"실패",...issues})) {
+    const a = before[key], b = after[key], rate = key === "rate";
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    const show = rate ? pct : fmt;
+    const delta = b-a;
+    const card = elem("div",null,"stat");
+    const measured = !rate || (before.variants && after.variants);
+    const text = measured ? show(a) + " → " + show(b) : "표본 없음";
+    const color = !measured || !delta ? "" : (rate ? delta>0 : delta<0) ? "ok" : "warn";
+    card.append(elem("small",label),elem("strong", text, color));
+    grid.append(card);
+  }
+  target.append(grid);
+}
+const fix = report.fix;
+if (fix) {
+  const title = elem("div",null,"step");
+  title.append(elem("span",fix.accepted ? "개선·안전성 검사 통과" : "보류","badge " + (fix.accepted ? "ok":"warn")),elem("strong",fix.name));
+  $("fix").append(title);
+  if (fix.reason) $("fix").append(elem("p",fix.reason,"lead"));
+  if (fix.summary) compare($("fix"),summary,fix.summary);
+  if (fix.candidate) $("fix").append(elem("p","후보 리비전   " + fix.candidate,"note"));
+  if (Array.isArray(fix.operations) && fix.operations.length) {
+    const ops = elem("details");
+    ops.append(elem("summary","변경 제안 " + fmt(fix.operations.length) + "건 보기"),elem("pre",JSON.stringify(fix.operations,null,2)));
+    $("fix").append(ops);
+  }
+} else $("fix").append(elem("p","이번 실행에서 비교할 수정 후보가 없습니다.","note"));
+$("compareFile").onchange = async () => {
+  const file = $("compareFile").files[0], target = $("previous");
+  target.replaceChildren();
+  if (!file) return;
+  if (file.size > 64*1024*1024) {
+    target.append(elem("p","64MB 이하의 report.json을 선택하세요.","warning"));
+    return;
+  }
+  try {
+    const old = JSON.parse(await file.text());
+    if ($("compareFile").files[0] !== file) return;
+    if (!old.summary || !Number.isFinite(old.summary.variants) || !Number.isFinite(old.summary.failed) || !old.run_id) throw Error();
+    target.append(elem("p","이전 실행 " + str(old.run_id) + " → 현재 실행 " + str(report.run_id),"lead"));
+    if (old.title!==report.title || old.runs!==report.runs || old.summary.variants!==summary.variants ||
+        str(old.seed)!==str(report.seed) || old.search?.method!==search.method) {
+      target.append(elem("p","프로젝트나 실험 조건이 달라 결과를 직접 비교하기 어렵습니다.","warning"));
+    }
+    compare(target,old.summary,summary);
+  } catch {
+    target.append(elem("p","AutoPlay report.json 형식을 확인하세요.","warning"));
+  }
+};
+</script>
+</body>
+</html>
