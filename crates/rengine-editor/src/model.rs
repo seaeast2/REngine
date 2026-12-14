@@ -13,6 +13,8 @@ pub struct Game {
     pub mode: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub mechanic: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub survival: Option<crate::sim::survival::Settings>,
     pub speed: f32,
     pub health: i32,
     pub time_limit: f32,
@@ -49,6 +51,7 @@ impl Default for Game {
             title: String::new(),
             mode: "topdown".into(),
             mechanic: String::new(),
+            survival: None,
             speed: 5.,
             health: 3,
             time_limit: 0.,

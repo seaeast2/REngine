@@ -1,0 +1,933 @@
+{
+  "editor_sha256": "efa78b40b11a1d95adb60d270576193dfe863988c9f2183697cff5b664085e8e",
+  "cpu": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+  "system": "Windows-10-10.0.19045-SP0",
+  "ram_bytes": 29976088576,
+  "started_utc": "2026-12-12T13:47:10Z",
+  "runs": [
+    {
+      "mode": "baseline",
+      "pass": 1,
+      "result": {
+        "actors": 774,
+        "adapter": {
+          "backend": "Vulkan",
+          "driver": "NVIDIA",
+          "driver_info": "582.78",
+          "name": "NVIDIA GeForce GTX 1070"
+        },
+        "controls_hash": "8536c27df1d79c3f153c91ded16282d89e5c17e190146fc0b0344967f91457cb",
+        "elapsed_ms": 167954.8954,
+        "fps": 64.30297833402717,
+        "frames": 10800,
+        "frames_over_60hz": 2714,
+        "infected": 12,
+        "interactive": 209,
+        "max_frame_us": 239429.9,
+        "p50_frame_us": 13428.7,
+        "p95_bevy_update_us": 22567.5,
+        "p95_draw_sync_us": 525.9000000000001,
+        "p95_frame_breakdown": {
+          "bevy_update_us": 14128.4,
+          "bodies": {
+            "created": 6,
+            "live": 649,
+            "moved": 21,
+            "recolored": 0,
+            "removed": 5
+          },
+          "draw_sync_us": 201.8,
+          "frame_us": 29734.8,
+          "gpu_wait_us": 12286.4,
+          "perception_us": 495.0,
+          "simulation_snapshot_us": 3320.0,
+          "tick": 11835
+        },
+        "p95_frame_us": 29734.8,
+        "p95_gpu_wait_us": 5154.599999999999,
+        "p95_perception_us": 2225.5,
+        "p95_simulation_snapshot_us": 5317.5,
+        "path_hash": "12f8b44372d0d966ecfc39ec6f546fd6db539d3787124c883456aeb795a9285f",
+        "phase": "playing",
+        "profile": "release",
+        "revision": "496f22dc78fe49110726d6461472b4a6a84e2d4d72d48bc362d81e5879adb78d",
+        "scope": "Offscreen project replay, one fixed tick per frame, snapshot, Bevy update and GPU completion. No presentation, PNG readback or audio device.",
+        "simulation_hz": 60,
+        "size": [
+          1920,
+          1080
+        ],
+        "slowest_frames": [
+          {
+            "bevy_update_us": 148158.19999999998,
+            "bodies": {
+              "created": 64,
+              "live": 801,
+              "moved": 70,
+              "recolored": 2,
+              "removed": 74
+            },
+            "draw_sync_us": 322.5,
+            "frame_us": 239429.9,
+            "gpu_wait_us": 1797.4,
+            "perception_us": 87489.8,
+            "simulation_snapshot_us": 89474.3,
+            "tick": 4592
+          },
+          {
+            "bevy_update_us": 221743.5,
+            "bodies": {
+              "created": 65,
+              "live": 826,
+              "moved": 74,
+              "recolored": 1,
+              "removed": 67
+            },
+            "draw_sync_us": 347.8,
+            "frame_us": 228250.4,
+            "gpu_wait_us": 1202.1,
+            "perception_us": 2367.5,
+            "simulation_snapshot_us": 5304.8,
+            "tick": 5699
+          },
+          {
+            "bevy_update_us": 174468.90000000002,
+            "bodies": {
+              "created": 75,
+              "live": 898,
+              "moved": 91,
+              "recolored": 1,
+              "removed": 74
+            },
+            "draw_sync_us": 351.59999999999997,
+            "frame_us": 183062.2,
+            "gpu_wait_us": 4973.5,
+            "perception_us": 1287.1,
+            "simulation_snapshot_us": 3619.7999999999997,
+            "tick": 2513
+          },
+          {
+            "bevy_update_us": 170470.80000000002,
+            "bodies": {
+              "created": 65,
+              "live": 865,
+              "moved": 63,
+              "recolored": 0,
+              "removed": 51
+            },
+            "draw_sync_us": 467.5,
+            "frame_us": 176355.19999999998,
+            "gpu_wait_us": 1162.6,
+            "perception_us": 2624.2000000000003,
+            "simulation_snapshot_us": 4721.8,
+            "tick": 5933
+          },
+          {
+            "bevy_update_us": 152680.1,
+            "bodies": {
+              "created": 76,
+              "live": 808,
+              "moved": 69,
+              "recolored": 3,
+              "removed": 69
+            },
+            "draw_sync_us": 338.2,
+            "frame_us": 162936.69999999998,
+            "gpu_wait_us": 5693.3,
+            "perception_us": 1389.2,
+            "simulation_snapshot_us": 4563.3,
+            "tick": 6479
+          }
+        ],
+        "startup_ms": 1375.3649,
+        "tick": 12600,
+        "timing_notes": "Frame = simulation_snapshot + bevy_update + gpu_wait. Perception is within simulation. Draw sync is within Bevy update. Wait is the remaining device poll, not total GPU time.",
+        "warmup_frames": 1800,
+        "warmup_ms": 26724.4646
+      }
+    },
+    {
+      "mode": "stress",
+      "pass": 1,
+      "result": {
+        "actors": 1133,
+        "adapter": {
+          "backend": "Vulkan",
+          "driver": "NVIDIA",
+          "driver_info": "582.78",
+          "name": "NVIDIA GeForce GTX 1070"
+        },
+        "controls_hash": "8536c27df1d79c3f153c91ded16282d89e5c17e190146fc0b0344967f91457cb",
+        "elapsed_ms": 214283.9761,
+        "fps": 50.4004088245962,
+        "frames": 10800,
+        "frames_over_60hz": 5616,
+        "infected": 80,
+        "interactive": 500,
+        "max_frame_us": 245988.4,
+        "p50_frame_us": 17028.8,
+        "p95_bevy_update_us": 27813.5,
+        "p95_draw_sync_us": 861.0,
+        "p95_frame_breakdown": {
+          "bevy_update_us": 24353.9,
+          "bodies": {
+            "created": 400,
+            "live": 1830,
+            "moved": 265,
+            "recolored": 6,
+            "removed": 328
+          },
+          "draw_sync_us": 1167.1,
+          "frame_us": 38178.4,
+          "gpu_wait_us": 4013.4,
+          "perception_us": 3393.5,
+          "simulation_snapshot_us": 9811.1,
+          "tick": 2480
+        },
+        "p95_frame_us": 38178.4,
+        "p95_gpu_wait_us": 6072.0,
+        "p95_perception_us": 2504.0,
+        "p95_simulation_snapshot_us": 8531.199999999999,
+        "path_hash": "12f8b44372d0d966ecfc39ec6f546fd6db539d3787124c883456aeb795a9285f",
+        "phase": "playing",
+        "profile": "release",
+        "revision": "cf0a0ea386f53a8611870f4f4018a95e4bd951008f81e291d91ba6fd133db585",
+        "scope": "Offscreen project replay, one fixed tick per frame, snapshot, Bevy update and GPU completion. No presentation, PNG readback or audio device.",
+        "simulation_hz": 60,
+        "size": [
+          1920,
+          1080
+        ],
+        "slowest_frames": [
+          {
+            "bevy_update_us": 187171.4,
+            "bodies": {
+              "created": 37,
+              "live": 921,
+              "moved": 34,
+              "recolored": 2,
+              "removed": 38
+            },
+            "draw_sync_us": 366.6,
+            "frame_us": 245988.4,
+            "gpu_wait_us": 51179.700000000004,
+            "perception_us": 1707.3999999999999,
+            "simulation_snapshot_us": 7637.299999999999,
+            "tick": 2377
+          },
+          {
+            "bevy_update_us": 205329.6,
+            "bodies": {
+              "created": 108,
+              "live": 1365,
+              "moved": 236,
+              "recolored": 3,
+              "removed": 132
+            },
+            "draw_sync_us": 569.1999999999999,
+            "frame_us": 215005.5,
+            "gpu_wait_us": 1467.2,
+            "perception_us": 2097.7000000000003,
+            "simulation_snapshot_us": 8208.699999999999,
+            "tick": 6687
+          },
+          {
+            "bevy_update_us": 184038.6,
+            "bodies": {
+              "created": 28,
+              "live": 841,
+              "moved": 24,
+              "recolored": 0,
+              "removed": 26
+            },
+            "draw_sync_us": 323.8,
+            "frame_us": 188113.30000000002,
+            "gpu_wait_us": 701.6999999999999,
+            "perception_us": 654.5,
+            "simulation_snapshot_us": 3373.0,
+            "tick": 9508
+          },
+          {
+            "bevy_update_us": 165290.6,
+            "bodies": {
+              "created": 165,
+              "live": 1474,
+              "moved": 264,
+              "recolored": 5,
+              "removed": 113
+            },
+            "draw_sync_us": 716.1999999999999,
+            "frame_us": 185954.7,
+            "gpu_wait_us": 13878.3,
+            "perception_us": 1713.0,
+            "simulation_snapshot_us": 6785.8,
+            "tick": 3653
+          },
+          {
+            "bevy_update_us": 160419.7,
+            "bodies": {
+              "created": 72,
+              "live": 987,
+              "moved": 156,
+              "recolored": 3,
+              "removed": 84
+            },
+            "draw_sync_us": 396.8,
+            "frame_us": 169929.9,
+            "gpu_wait_us": 4402.7,
+            "perception_us": 1565.3,
+            "simulation_snapshot_us": 5107.5,
+            "tick": 4537
+          }
+        ],
+        "startup_ms": 1517.0941999999998,
+        "tick": 12600,
+        "timing_notes": "Frame = simulation_snapshot + bevy_update + gpu_wait. Perception is within simulation. Draw sync is within Bevy update. Wait is the remaining device poll, not total GPU time.",
+        "warmup_frames": 1800,
+        "warmup_ms": 27417.9489
+      }
+    },
+    {
+      "mode": "baseline",
+      "pass": 2,
+      "result": {
+        "actors": 774,
+        "adapter": {
+          "backend": "Vulkan",
+          "driver": "NVIDIA",
+          "driver_info": "582.78",
+          "name": "NVIDIA GeForce GTX 1070"
+        },
+        "controls_hash": "8536c27df1d79c3f153c91ded16282d89e5c17e190146fc0b0344967f91457cb",
+        "elapsed_ms": 164504.8427,
+        "fps": 65.65156273056027,
+        "frames": 10800,
+        "frames_over_60hz": 2452,
+        "infected": 12,
+        "interactive": 209,
+        "max_frame_us": 355287.3,
+        "p50_frame_us": 13046.300000000001,
+        "p95_bevy_update_us": 21916.600000000002,
+        "p95_draw_sync_us": 597.5,
+        "p95_frame_breakdown": {
+          "bevy_update_us": 23115.5,
+          "bodies": {
+            "created": 107,
+            "live": 868,
+            "moved": 90,
+            "recolored": 4,
+            "removed": 107
+          },
+          "draw_sync_us": 396.2,
+          "frame_us": 28105.0,
+          "gpu_wait_us": 1750.8999999999999,
+          "perception_us": 1312.9,
+          "simulation_snapshot_us": 3238.6,
+          "tick": 1987
+        },
+        "p95_frame_us": 28105.0,
+        "p95_gpu_wait_us": 3037.2,
+        "p95_perception_us": 2277.7000000000003,
+        "p95_simulation_snapshot_us": 5415.599999999999,
+        "path_hash": "12f8b44372d0d966ecfc39ec6f546fd6db539d3787124c883456aeb795a9285f",
+        "phase": "playing",
+        "profile": "release",
+        "revision": "496f22dc78fe49110726d6461472b4a6a84e2d4d72d48bc362d81e5879adb78d",
+        "scope": "Offscreen project replay, one fixed tick per frame, snapshot, Bevy update and GPU completion. No presentation, PNG readback or audio device.",
+        "simulation_hz": 60,
+        "size": [
+          1920,
+          1080
+        ],
+        "slowest_frames": [
+          {
+            "bevy_update_us": 348883.60000000003,
+            "bodies": {
+              "created": 70,
+              "live": 924,
+              "moved": 53,
+              "recolored": 1,
+              "removed": 64
+            },
+            "draw_sync_us": 436.2,
+            "frame_us": 355287.3,
+            "gpu_wait_us": 1219.4,
+            "perception_us": 1343.0,
+            "simulation_snapshot_us": 5184.3,
+            "tick": 7078
+          },
+          {
+            "bevy_update_us": 239805.6,
+            "bodies": {
+              "created": 60,
+              "live": 905,
+              "moved": 60,
+              "recolored": 3,
+              "removed": 63
+            },
+            "draw_sync_us": 431.0,
+            "frame_us": 266168.6,
+            "gpu_wait_us": 1322.8,
+            "perception_us": 11846.6,
+            "simulation_snapshot_us": 25040.199999999997,
+            "tick": 7072
+          },
+          {
+            "bevy_update_us": 179580.7,
+            "bodies": {
+              "created": 59,
+              "live": 816,
+              "moved": 68,
+              "recolored": 1,
+              "removed": 65
+            },
+            "draw_sync_us": 822.6,
+            "frame_us": 184702.7,
+            "gpu_wait_us": 1310.3,
+            "perception_us": 1582.1,
+            "simulation_snapshot_us": 3811.7,
+            "tick": 3302
+          },
+          {
+            "bevy_update_us": 180821.6,
+            "bodies": {
+              "created": 6,
+              "live": 644,
+              "moved": 21,
+              "recolored": 0,
+              "removed": 6
+            },
+            "draw_sync_us": 228.6,
+            "frame_us": 183060.69999999998,
+            "gpu_wait_us": 181.7,
+            "perception_us": 478.5,
+            "simulation_snapshot_us": 2057.4,
+            "tick": 8037
+          },
+          {
+            "bevy_update_us": 172090.7,
+            "bodies": {
+              "created": 55,
+              "live": 834,
+              "moved": 50,
+              "recolored": 4,
+              "removed": 49
+            },
+            "draw_sync_us": 366.1,
+            "frame_us": 176670.4,
+            "gpu_wait_us": 925.9,
+            "perception_us": 1461.4,
+            "simulation_snapshot_us": 3653.8,
+            "tick": 3655
+          }
+        ],
+        "startup_ms": 1792.4415000000001,
+        "tick": 12600,
+        "timing_notes": "Frame = simulation_snapshot + bevy_update + gpu_wait. Perception is within simulation. Draw sync is within Bevy update. Wait is the remaining device poll, not total GPU time.",
+        "warmup_frames": 1800,
+        "warmup_ms": 28250.2968
+      }
+    },
+    {
+      "mode": "stress",
+      "pass": 2,
+      "result": {
+        "actors": 1133,
+        "adapter": {
+          "backend": "Vulkan",
+          "driver": "NVIDIA",
+          "driver_info": "582.78",
+          "name": "NVIDIA GeForce GTX 1070"
+        },
+        "controls_hash": "8536c27df1d79c3f153c91ded16282d89e5c17e190146fc0b0344967f91457cb",
+        "elapsed_ms": 231292.8116,
+        "fps": 46.69405817366094,
+        "frames": 10800,
+        "frames_over_60hz": 5494,
+        "infected": 80,
+        "interactive": 500,
+        "max_frame_us": 338575.4,
+        "p50_frame_us": 16822.6,
+        "p95_bevy_update_us": 39347.8,
+        "p95_draw_sync_us": 929.6,
+        "p95_frame_breakdown": {
+          "bevy_update_us": 38686.6,
+          "bodies": {
+            "created": 52,
+            "live": 940,
+            "moved": 150,
+            "recolored": 6,
+            "removed": 43
+          },
+          "draw_sync_us": 411.7,
+          "frame_us": 48904.799999999996,
+          "gpu_wait_us": 3913.2999999999997,
+          "perception_us": 2068.2000000000003,
+          "simulation_snapshot_us": 6304.9,
+          "tick": 2142
+        },
+        "p95_frame_us": 48904.799999999996,
+        "p95_gpu_wait_us": 5343.2,
+        "p95_perception_us": 2523.1,
+        "p95_simulation_snapshot_us": 8578.6,
+        "path_hash": "12f8b44372d0d966ecfc39ec6f546fd6db539d3787124c883456aeb795a9285f",
+        "phase": "playing",
+        "profile": "release",
+        "revision": "cf0a0ea386f53a8611870f4f4018a95e4bd951008f81e291d91ba6fd133db585",
+        "scope": "Offscreen project replay, one fixed tick per frame, snapshot, Bevy update and GPU completion. No presentation, PNG readback or audio device.",
+        "simulation_hz": 60,
+        "size": [
+          1920,
+          1080
+        ],
+        "slowest_frames": [
+          {
+            "bevy_update_us": 322108.8,
+            "bodies": {
+              "created": 263,
+              "live": 1502,
+              "moved": 266,
+              "recolored": 0,
+              "removed": 223
+            },
+            "draw_sync_us": 834.9,
+            "frame_us": 338575.4,
+            "gpu_wait_us": 4652.599999999999,
+            "perception_us": 4564.8,
+            "simulation_snapshot_us": 11814.0,
+            "tick": 2703
+          },
+          {
+            "bevy_update_us": 328190.0,
+            "bodies": {
+              "created": 41,
+              "live": 813,
+              "moved": 31,
+              "recolored": 0,
+              "removed": 30
+            },
+            "draw_sync_us": 529.9,
+            "frame_us": 333086.2,
+            "gpu_wait_us": 28.7,
+            "perception_us": 849.7,
+            "simulation_snapshot_us": 4867.5,
+            "tick": 7257
+          },
+          {
+            "bevy_update_us": 205041.0,
+            "bodies": {
+              "created": 24,
+              "live": 762,
+              "moved": 22,
+              "recolored": 1,
+              "removed": 23
+            },
+            "draw_sync_us": 314.8,
+            "frame_us": 259183.2,
+            "gpu_wait_us": 50805.6,
+            "perception_us": 635.2,
+            "simulation_snapshot_us": 3336.6,
+            "tick": 9246
+          },
+          {
+            "bevy_update_us": 237372.9,
+            "bodies": {
+              "created": 26,
+              "live": 857,
+              "moved": 34,
+              "recolored": 1,
+              "removed": 29
+            },
+            "draw_sync_us": 436.2,
+            "frame_us": 243328.6,
+            "gpu_wait_us": 958.0,
+            "perception_us": 644.4000000000001,
+            "simulation_snapshot_us": 4997.7,
+            "tick": 7219
+          },
+          {
+            "bevy_update_us": 237101.7,
+            "bodies": {
+              "created": 5,
+              "live": 800,
+              "moved": 20,
+              "recolored": 0,
+              "removed": 10
+            },
+            "draw_sync_us": 311.0,
+            "frame_us": 242090.1,
+            "gpu_wait_us": 710.5,
+            "perception_us": 1539.7,
+            "simulation_snapshot_us": 4277.900000000001,
+            "tick": 8359
+          }
+        ],
+        "startup_ms": 3246.4992,
+        "tick": 12600,
+        "timing_notes": "Frame = simulation_snapshot + bevy_update + gpu_wait. Perception is within simulation. Draw sync is within Bevy update. Wait is the remaining device poll, not total GPU time.",
+        "warmup_frames": 1800,
+        "warmup_ms": 32465.2682
+      }
+    },
+    {
+      "mode": "baseline",
+      "pass": 3,
+      "result": {
+        "actors": 774,
+        "adapter": {
+          "backend": "Vulkan",
+          "driver": "NVIDIA",
+          "driver_info": "582.78",
+          "name": "NVIDIA GeForce GTX 1070"
+        },
+        "controls_hash": "8536c27df1d79c3f153c91ded16282d89e5c17e190146fc0b0344967f91457cb",
+        "elapsed_ms": 145144.09319999997,
+        "fps": 74.40881514288176,
+        "frames": 10800,
+        "frames_over_60hz": 1377,
+        "infected": 12,
+        "interactive": 209,
+        "max_frame_us": 201666.0,
+        "p50_frame_us": 12349.300000000001,
+        "p95_bevy_update_us": 15607.0,
+        "p95_draw_sync_us": 501.80000000000007,
+        "p95_frame_breakdown": {
+          "bevy_update_us": 13315.4,
+          "bodies": {
+            "created": 74,
+            "live": 841,
+            "moved": 82,
+            "recolored": 6,
+            "removed": 75
+          },
+          "draw_sync_us": 337.6,
+          "frame_us": 22791.3,
+          "gpu_wait_us": 1377.5,
+          "perception_us": 3686.6,
+          "simulation_snapshot_us": 8098.400000000001,
+          "tick": 1934
+        },
+        "p95_frame_us": 22791.3,
+        "p95_gpu_wait_us": 3732.7,
+        "p95_perception_us": 1855.8,
+        "p95_simulation_snapshot_us": 4932.8,
+        "path_hash": "12f8b44372d0d966ecfc39ec6f546fd6db539d3787124c883456aeb795a9285f",
+        "phase": "playing",
+        "profile": "release",
+        "revision": "496f22dc78fe49110726d6461472b4a6a84e2d4d72d48bc362d81e5879adb78d",
+        "scope": "Offscreen project replay, one fixed tick per frame, snapshot, Bevy update and GPU completion. No presentation, PNG readback or audio device.",
+        "simulation_hz": 60,
+        "size": [
+          1920,
+          1080
+        ],
+        "slowest_frames": [
+          {
+            "bevy_update_us": 197324.5,
+            "bodies": {
+              "created": 84,
+              "live": 918,
+              "moved": 79,
+              "recolored": 2,
+              "removed": 85
+            },
+            "draw_sync_us": 376.8,
+            "frame_us": 201666.0,
+            "gpu_wait_us": 833.3000000000001,
+            "perception_us": 1458.8999999999999,
+            "simulation_snapshot_us": 3508.2,
+            "tick": 3446
+          },
+          {
+            "bevy_update_us": 133584.80000000002,
+            "bodies": {
+              "created": 90,
+              "live": 880,
+              "moved": 78,
+              "recolored": 3,
+              "removed": 97
+            },
+            "draw_sync_us": 409.0,
+            "frame_us": 139984.8,
+            "gpu_wait_us": 2219.7,
+            "perception_us": 1452.1,
+            "simulation_snapshot_us": 4180.299999999999,
+            "tick": 5473
+          },
+          {
+            "bevy_update_us": 121741.2,
+            "bodies": {
+              "created": 9,
+              "live": 650,
+              "moved": 22,
+              "recolored": 0,
+              "removed": 6
+            },
+            "draw_sync_us": 255.59999999999997,
+            "frame_us": 126863.30000000002,
+            "gpu_wait_us": 2082.8,
+            "perception_us": 554.1,
+            "simulation_snapshot_us": 3039.3,
+            "tick": 9333
+          },
+          {
+            "bevy_update_us": 78397.09999999999,
+            "bodies": {
+              "created": 67,
+              "live": 834,
+              "moved": 59,
+              "recolored": 5,
+              "removed": 65
+            },
+            "draw_sync_us": 355.1,
+            "frame_us": 119437.0,
+            "gpu_wait_us": 22148.100000000002,
+            "perception_us": 15179.2,
+            "simulation_snapshot_us": 18891.8,
+            "tick": 3396
+          },
+          {
+            "bevy_update_us": 110050.09999999999,
+            "bodies": {
+              "created": 9,
+              "live": 641,
+              "moved": 24,
+              "recolored": 0,
+              "removed": 8
+            },
+            "draw_sync_us": 250.90000000000003,
+            "frame_us": 113423.3,
+            "gpu_wait_us": 1106.1000000000001,
+            "perception_us": 525.7,
+            "simulation_snapshot_us": 2267.1000000000004,
+            "tick": 9172
+          }
+        ],
+        "startup_ms": 1751.4113,
+        "tick": 12600,
+        "timing_notes": "Frame = simulation_snapshot + bevy_update + gpu_wait. Perception is within simulation. Draw sync is within Bevy update. Wait is the remaining device poll, not total GPU time.",
+        "warmup_frames": 1800,
+        "warmup_ms": 26046.6392
+      }
+    },
+    {
+      "mode": "stress",
+      "pass": 3,
+      "result": {
+        "actors": 1133,
+        "adapter": {
+          "backend": "Vulkan",
+          "driver": "NVIDIA",
+          "driver_info": "582.78",
+          "name": "NVIDIA GeForce GTX 1070"
+        },
+        "controls_hash": "8536c27df1d79c3f153c91ded16282d89e5c17e190146fc0b0344967f91457cb",
+        "elapsed_ms": 244061.6994,
+        "fps": 44.251105464522546,
+        "frames": 10800,
+        "frames_over_60hz": 6873,
+        "infected": 80,
+        "interactive": 500,
+        "max_frame_us": 251017.3,
+        "p50_frame_us": 19080.0,
+        "p95_bevy_update_us": 36387.700000000004,
+        "p95_draw_sync_us": 762.0,
+        "p95_frame_breakdown": {
+          "bevy_update_us": 40119.700000000004,
+          "bodies": {
+            "created": 128,
+            "live": 1113,
+            "moved": 132,
+            "recolored": 4,
+            "removed": 230
+          },
+          "draw_sync_us": 493.1,
+          "frame_us": 48448.0,
+          "gpu_wait_us": 3019.5,
+          "perception_us": 1763.8,
+          "simulation_snapshot_us": 5308.8,
+          "tick": 4338
+        },
+        "p95_frame_us": 48448.0,
+        "p95_gpu_wait_us": 7429.7,
+        "p95_perception_us": 2189.7000000000003,
+        "p95_simulation_snapshot_us": 8046.2,
+        "path_hash": "12f8b44372d0d966ecfc39ec6f546fd6db539d3787124c883456aeb795a9285f",
+        "phase": "playing",
+        "profile": "release",
+        "revision": "cf0a0ea386f53a8611870f4f4018a95e4bd951008f81e291d91ba6fd133db585",
+        "scope": "Offscreen project replay, one fixed tick per frame, snapshot, Bevy update and GPU completion. No presentation, PNG readback or audio device.",
+        "simulation_hz": 60,
+        "size": [
+          1920,
+          1080
+        ],
+        "slowest_frames": [
+          {
+            "bevy_update_us": 243342.2,
+            "bodies": {
+              "created": 7,
+              "live": 745,
+              "moved": 24,
+              "recolored": 2,
+              "removed": 4
+            },
+            "draw_sync_us": 279.40000000000003,
+            "frame_us": 251017.3,
+            "gpu_wait_us": 4185.4,
+            "perception_us": 724.3,
+            "simulation_snapshot_us": 3489.7000000000003,
+            "tick": 12283
+          },
+          {
+            "bevy_update_us": 234633.7,
+            "bodies": {
+              "created": 27,
+              "live": 797,
+              "moved": 58,
+              "recolored": 0,
+              "removed": 18
+            },
+            "draw_sync_us": 284.3,
+            "frame_us": 238648.59999999998,
+            "gpu_wait_us": 558.2,
+            "perception_us": 641.0,
+            "simulation_snapshot_us": 3456.7000000000003,
+            "tick": 10447
+          },
+          {
+            "bevy_update_us": 201096.4,
+            "bodies": {
+              "created": 75,
+              "live": 1001,
+              "moved": 76,
+              "recolored": 2,
+              "removed": 74
+            },
+            "draw_sync_us": 401.7,
+            "frame_us": 229916.9,
+            "gpu_wait_us": 24124.8,
+            "perception_us": 1662.6,
+            "simulation_snapshot_us": 4695.7,
+            "tick": 6867
+          },
+          {
+            "bevy_update_us": 207648.2,
+            "bodies": {
+              "created": 314,
+              "live": 1362,
+              "moved": 191,
+              "recolored": 1,
+              "removed": 365
+            },
+            "draw_sync_us": 723.9,
+            "frame_us": 220158.0,
+            "gpu_wait_us": 5523.700000000001,
+            "perception_us": 1627.7,
+            "simulation_snapshot_us": 6986.1,
+            "tick": 4247
+          },
+          {
+            "bevy_update_us": 192537.80000000002,
+            "bodies": {
+              "created": 7,
+              "live": 744,
+              "moved": 20,
+              "recolored": 1,
+              "removed": 6
+            },
+            "draw_sync_us": 245.4,
+            "frame_us": 201393.9,
+            "gpu_wait_us": 5297.900000000001,
+            "perception_us": 665.3,
+            "simulation_snapshot_us": 3558.2000000000003,
+            "tick": 12268
+          }
+        ],
+        "startup_ms": 2062.6932,
+        "tick": 12600,
+        "timing_notes": "Frame = simulation_snapshot + bevy_update + gpu_wait. Perception is within simulation. Draw sync is within Bevy update. Wait is the remaining device poll, not total GPU time.",
+        "warmup_frames": 1800,
+        "warmup_ms": 40032.009000000005
+      }
+    }
+  ],
+  "comparable": true,
+  "summary": {
+    "baseline": {
+      "fps": {
+        "min": 64.30297833402717,
+        "median": 65.65156273056027,
+        "max": 74.40881514288176
+      },
+      "p95_frame_us": {
+        "min": 22791.3,
+        "median": 28105.0,
+        "max": 29734.8
+      },
+      "p95_perception_us": {
+        "min": 1855.8,
+        "median": 2225.5,
+        "max": 2277.7000000000003
+      },
+      "p95_simulation_snapshot_us": {
+        "min": 4932.8,
+        "median": 5317.5,
+        "max": 5415.599999999999
+      },
+      "p95_bevy_update_us": {
+        "min": 15607.0,
+        "median": 21916.600000000002,
+        "max": 22567.5
+      },
+      "p95_draw_sync_us": {
+        "min": 501.80000000000007,
+        "median": 525.9000000000001,
+        "max": 597.5
+      },
+      "p95_gpu_wait_us": {
+        "min": 3037.2,
+        "median": 3732.7,
+        "max": 5154.599999999999
+      }
+    },
+    "stress": {
+      "fps": {
+        "min": 44.251105464522546,
+        "median": 46.69405817366094,
+        "max": 50.4004088245962
+      },
+      "p95_frame_us": {
+        "min": 38178.4,
+        "median": 48448.0,
+        "max": 48904.799999999996
+      },
+      "p95_perception_us": {
+        "min": 2189.7000000000003,
+        "median": 2504.0,
+        "max": 2523.1
+      },
+      "p95_simulation_snapshot_us": {
+        "min": 8046.2,
+        "median": 8531.199999999999,
+        "max": 8578.6
+      },
+      "p95_bevy_update_us": {
+        "min": 27813.5,
+        "median": 36387.700000000004,
+        "max": 39347.8
+      },
+      "p95_draw_sync_us": {
+        "min": 762.0,
+        "median": 861.0,
+        "max": 929.6
+      },
+      "p95_gpu_wait_us": {
+        "min": 5343.2,
+        "median": 6072.0,
+        "max": 7429.7
+      }
+    }
+  },
+  "baseline_targets_met": false
+}

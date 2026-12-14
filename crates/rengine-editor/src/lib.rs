@@ -17,6 +17,7 @@ pub mod package;
 pub mod preview;
 pub mod project;
 pub mod provider;
+pub mod saves;
 pub mod sim;
 pub mod space;
 pub mod template;

@@ -17,10 +17,13 @@ pub fn check_probe(extra: &[Step]) -> Result<()> {
             || !(-1.0..=1.0).contains(&c.y)
             || !(-360.0..=360.0).contains(&c.turn)
             || !(-180.0..=180.0).contains(&c.look)
+            || c.aim_yaw.is_some_and(|yaw| !(-360.0..=360.).contains(&yaw))
+            || !(-1..=1).contains(&c.rotate)
+            || !(-1..=1).contains(&c.zoom)
             || c.button.len() > 128
             || c.button.chars().any(char::is_control)
             || c.retry
-            || c.button == "retry"
+            || matches!(c.button.as_str(), "retry" | "retry_seed")
             || (c.start || c.button == "start") != (index == 0)
         {
             return Err(format!(
@@ -35,7 +38,10 @@ pub fn check_probe(extra: &[Step]) -> Result<()> {
 fn check_buttons(game: &Game, steps: &[Step]) -> Result<()> {
     for step in steps {
         let action = &step.input.button;
-        if !action.is_empty() && !game.ui.iter().any(|w| w.action == *action) {
+        if !action.is_empty()
+            && !game.ui.iter().any(|w| w.action == *action)
+            && !(game.mechanic == "survival" && crate::sim::survival::button(action))
+        {
             return Err(format!("unknown probe button {action:?}").into());
         }
     }
@@ -384,6 +390,43 @@ mod tests {
             },
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn survival_probe_replays_the_default_hud_and_bounds_camera_controls() {
+        let game = crate::template::create("survival", 1).unwrap();
+        let steps = &game.replay.steps;
+        check_probe(steps).unwrap();
+        check_buttons(&game, steps).unwrap();
+        assert!(check_buttons(&Game::default(), steps).is_err());
+        for input in [
+            sim::Controls {
+                aim_yaw: Some(f32::NAN),
+                ..Default::default()
+            },
+            sim::Controls {
+                aim_yaw: Some(361.),
+                ..Default::default()
+            },
+            sim::Controls {
+                rotate: 2,
+                ..Default::default()
+            },
+            sim::Controls {
+                zoom: -2,
+                ..Default::default()
+            },
+        ] {
+            assert!(check_probe(&[start(), Step { ticks: 1, input }]).is_err());
+        }
+        let mut row = Step::default();
+        row.input.button = "slot.8".into();
+        assert!(check_buttons(&game, &[row]).is_err());
+        let temp = Temp::new();
+        let revision = project::init(&temp.0, game.clone()).unwrap();
+        let replay = probe_test(&temp.0, &revision, steps).unwrap();
+        assert_eq!(replay["outcome"]["phase"], "won");
+        assert_eq!(replay["outcome"]["score"], 500);
     }
 
     #[test]

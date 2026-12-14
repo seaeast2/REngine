@@ -5,8 +5,13 @@ use crate::{
     sim::{self, Action, Rule},
 };
 
+mod survival;
+
 /// Templates produce ordinary authoring data. Gameplay has no template-specific systems.
 pub fn create(template: &str, count: u32) -> Result<Game> {
+    if template == "survival" {
+        return Ok(survival::create());
+    }
     if template == "delivery" {
         return Ok(sim::delivery_game());
     }

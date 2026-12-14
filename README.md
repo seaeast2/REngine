@@ -83,6 +83,7 @@ Unity를 실행하지 않고 로컬에서 PNG, JPEG, 분할 스프라이트, WAV
 
 - [제작 절차와 편집 예시](docs/editor-workflow.md) · [엔진 설계와 개발 단계](docs/ai-first-game-engine-design.md)
 - [게임플레이와 이벤트](docs/gameplay.md) · [카메라·조작·HUD](docs/viewport.md) · [리그·IK·이펙트](docs/motion.md)
+- [3D 쿼터뷰 생존 게임](docs/survival.md) · 예제 만들기, 시야와 기억, 조작·저장, 리플레이 관측과 1080p 성능 측정
 - [지형·도로](docs/terrain.md) · [경로 탐색](docs/navigation.md) · [검토 페이지](docs/preview.md) · [백그라운드 작업](docs/jobs.md)
 
 ## 예제

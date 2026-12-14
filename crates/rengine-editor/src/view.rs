@@ -33,13 +33,15 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod access;
 mod draw;
 mod hud;
 mod profile;
+mod quarter;
 mod review;
 mod skin;
 mod sound;
-pub use profile::profile_frames;
+pub use profile::{profile_frames, profile_project};
 
 #[derive(Resource)]
 struct View {
@@ -47,6 +49,8 @@ struct View {
     snapshot: Snapshot,
     review: Option<review::Review>,
     capture: bool,
+    file_notice: Option<(Instant, &'static str, bool)>,
+    access: access::Options,
 }
 
 impl View {
@@ -84,6 +88,7 @@ struct Playback {
 /// overwrite a player save and ignores all live gameplay controls.
 pub(crate) fn watch(root: &Path, game: Game) -> Result<(), String> {
     let mut app = setup(root, game, false, None, None)?;
+    app.world_mut().resource_mut::<View>().access = default();
     app.world_mut().resource_mut::<Session>().playback = Some(Playback::default());
     if app.run().is_success() {
         Ok(())
@@ -244,6 +249,12 @@ fn setup(
             snapshot,
             review: panel,
             capture: headless,
+            file_notice: None,
+            access: if headless {
+                default()
+            } else {
+                access::Options::load(root)
+            },
         })
         .init_resource::<skin::Skins>()
         .add_systems(Startup, (draw::setup, hud::setup).chain())
@@ -269,7 +280,13 @@ fn camera(view: Res<View>, mut lens: Single<(&mut Transform, &mut Projection), W
         game_camera(&view.game, &view.snapshot)
     };
     if let Projection::Orthographic(p) = &mut **projection {
-        p.scale = view.review.as_ref().map_or(1., |r| r.zoom);
+        p.scale = if let Some(r) = &view.review {
+            r.zoom
+        } else if view.game.mechanic == "survival" {
+            crate::space::quarter_height(&view.snapshot) / view.game.view_height
+        } else {
+            1.
+        };
     }
 }
 
@@ -280,15 +297,33 @@ fn play(
     keys: Res<ButtonInput<KeyCode>>,
     buttons: Res<ButtonInput<MouseButton>>,
     motion: Res<AccumulatedMouseMotion>,
+    scroll: Res<AccumulatedMouseScroll>,
     window: Single<&Window>,
     time: Res<Time>,
     ui: Res<hud::Widgets>,
     mut exit: MessageWriter<AppExit>,
+    mut toggles: Local<access::Toggles>,
 ) {
     if view.review.is_some() || !window.focused || keys.just_pressed(KeyCode::F1) {
+        *toggles = default();
         return;
     }
-    if keys.just_pressed(KeyCode::Escape) {
+    let survival = view.game.mechanic == "survival";
+    if session.playback.is_none() && (view.access.opened() || keys.just_pressed(KeyCode::F3)) {
+        let click = buttons
+            .just_pressed(MouseButton::Left)
+            .then(|| ui.hit(&view, &window))
+            .flatten()
+            .map(|w| w.action.as_str());
+        view.access.handle(&keys, click, survival, &session.save);
+        session.input = default();
+        session.remainder = 0.;
+        *toggles = default();
+        return;
+    }
+    if keys.just_pressed(KeyCode::Escape)
+        && (!survival || session.playback.is_some() || view.snapshot.phase != "playing")
+    {
         exit.write(AppExit::Success);
         return;
     }
@@ -296,56 +331,101 @@ fn play(
         recorded(&mut session, &mut view, &keys, &time);
         return;
     }
-    if keys.just_pressed(KeyCode::F5) {
-        if let Err(e) = crate::project::write(&session.save, session.simulation.save().as_bytes()) {
-            warn!("Save failed: {e}");
-        }
+    // A restore request takes precedence if both keys arrived together. Slot
+    // feedback belongs to the local window, never to the simulated world.
+    if keys.just_pressed(KeyCode::F9) {
+        let session = &mut *session;
+        let notice = match crate::saves::restore(&session.save, &mut session.simulation) {
+            Ok(source) => {
+                session.input = default();
+                session.remainder = 0.;
+                *toggles = default();
+                view.access.clear_caption();
+                view.snapshot = session.simulation.snapshot();
+                let text = match source {
+                    crate::saves::Restored::Primary => "F9   ·   저장한 게임을 불러왔습니다",
+                    crate::saves::Restored::Backup => {
+                        "F9   ·   기본 파일을 읽을 수 없어 이전 백업을 불러왔습니다"
+                    }
+                };
+                (Instant::now(), text, false)
+            }
+            Err(e) => {
+                warn!("Load failed: {e}");
+                (
+                    Instant::now(),
+                    "F9   ·   유효한 저장이나 백업이 없어 현재 플레이를 유지합니다",
+                    true,
+                )
+            }
+        };
+        view.file_notice = Some(notice);
+        return;
     }
-    if keys.just_pressed(KeyCode::F9) && !session.save.is_symlink() {
-        match std::fs::read_to_string(&session.save)
-            .map_err(|e| e.to_string())
-            .and_then(|s| session.simulation.load(&s))
-        {
-            Ok(()) => view.snapshot = session.simulation.snapshot(),
-            Err(e) => warn!("Load failed: {e}"),
-        }
+    if keys.just_pressed(KeyCode::F5) {
+        view.file_notice = Some(
+            match crate::saves::store(&session.save, &view.game, &session.simulation) {
+                Ok(()) => (Instant::now(), "F5   ·   저장을 완료했습니다", false),
+                Err(e) => {
+                    warn!("Save failed: {e}");
+                    (
+                        Instant::now(),
+                        "F5   ·   저장 실패. 폴더 권한과 디스크 여유 공간을 확인하세요",
+                        true,
+                    )
+                }
+            },
+        );
     }
 
     let session = &mut *session;
+    let keys = view.access.keys(&keys);
     let axis =
         |positive, negative| (keys.pressed(positive) as i32 - keys.pressed(negative) as i32) as f32;
     use KeyCode::*;
     let mut edge = std::mem::take(&mut session.input);
-    edge.start |= keys.just_pressed(Enter);
-    edge.jump |= keys.just_pressed(Space);
-    edge.dash |=
-        keys.just_pressed(ShiftLeft) || keys.just_pressed(ShiftRight) || keys.just_pressed(KeyK);
-    edge.fire |= keys.just_pressed(KeyJ);
-    edge.interact |= keys.just_pressed(KeyE);
-    edge.retry |= keys.just_pressed(KeyR)
-        || (keys.just_pressed(Enter) && matches!(view.snapshot.phase.as_str(), "won" | "lost"));
-    if buttons.just_pressed(MouseButton::Left)
-        && let Some(w) = ui.hit(&view, &window)
-    {
-        // Let the same rule dispatcher handle UI clicks and recorded button inputs.
-        edge.button.clone_from(&w.action);
-    } else if buttons.just_pressed(MouseButton::Left) {
-        edge.fire = true;
-    }
-    if view.spatial() && buttons.pressed(MouseButton::Right) {
-        edge.turn += motion.delta.x * 0.16;
-        edge.look -= motion.delta.y * 0.16;
-    }
     let mut movement = Controls {
         x: axis(KeyD, KeyA),
-        y: (axis(KeyW, KeyS) + axis(ArrowUp, ArrowDown)).clamp(-1., 1.),
+        y: axis(KeyW, KeyS),
         ..default()
     };
-    if view.spatial() {
-        movement.turn = (axis(ArrowRight, ArrowLeft) + axis(KeyC, KeyQ)).clamp(-1., 1.) * 2.;
-        movement.look = axis(PageUp, PageDown) * 1.5;
+    if survival {
+        quarter::Input {
+            keys: &keys,
+            buttons: &buttons,
+            window: &window,
+            moved: motion.delta != Vec2::ZERO,
+            wheel: scroll.delta.y,
+            ui: &ui,
+        }
+        .update(&view, &mut edge, &mut movement, &mut toggles);
     } else {
-        movement.x = (movement.x + axis(ArrowRight, ArrowLeft)).clamp(-1., 1.);
+        edge.start |= keys.just_pressed(Enter);
+        edge.jump |= keys.just_pressed(Space);
+        edge.dash |= keys.just_pressed(ShiftLeft) || keys.just_pressed(KeyK);
+        edge.fire |= keys.just_pressed(KeyJ);
+        edge.interact |= keys.just_pressed(KeyE);
+        edge.retry |= keys.just_pressed(KeyR)
+            || (keys.just_pressed(Enter) && matches!(view.snapshot.phase.as_str(), "won" | "lost"));
+        if buttons.just_pressed(MouseButton::Left)
+            && let Some(w) = ui.hit(&view, &window)
+        {
+            // Let the same rule dispatcher handle UI clicks and recorded button inputs.
+            edge.button.clone_from(&w.action);
+        } else if buttons.just_pressed(MouseButton::Left) {
+            edge.fire = true;
+        }
+        if view.spatial() && buttons.pressed(MouseButton::Right) {
+            edge.turn += motion.delta.x * 0.16;
+            edge.look -= motion.delta.y * 0.16;
+        }
+        movement.y = (movement.y + axis(ArrowUp, ArrowDown)).clamp(-1., 1.);
+        if view.spatial() {
+            movement.turn = (axis(ArrowRight, ArrowLeft) + axis(KeyC, KeyQ)).clamp(-1., 1.) * 2.;
+            movement.look = axis(PageUp, PageDown) * 1.5;
+        } else {
+            movement.x = (movement.x + axis(ArrowRight, ArrowLeft)).clamp(-1., 1.);
+        }
     }
     session.remainder += time.delta_secs_f64().min(0.25) * f64::from(sim::HZ);
     if session.remainder < 1. {
@@ -368,6 +448,15 @@ fn play(
 /// Render to a GPU image without creating a window. Wait for dependent assets and newly
 /// specialized pipelines before requesting readback, including GLB scene dependencies.
 fn prepare_offscreen(app: &mut App, deadline: Instant) -> Result<Handle<Image>, String> {
+    prepare_offscreen_at(app, deadline, WIDTH, HEIGHT)
+}
+
+fn prepare_offscreen_at(
+    app: &mut App,
+    deadline: Instant,
+    width: u32,
+    height: u32,
+) -> Result<Handle<Image>, String> {
     while app.plugins_state() == PluginsState::Adding {
         if Instant::now() >= deadline {
             return Err("renderer initialization timed out".into());
@@ -381,8 +470,8 @@ fn prepare_offscreen(app: &mut App, deadline: Instant) -> Result<Handle<Image>, 
         .world_mut()
         .resource_mut::<Assets<Image>>()
         .add(Image::new_target_texture(
-            WIDTH,
-            HEIGHT,
+            width,
+            height,
             TextureFormat::Rgba8UnormSrgb,
             None,
         ));

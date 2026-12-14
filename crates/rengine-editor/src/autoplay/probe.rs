@@ -717,7 +717,13 @@ pub(super) fn run(game: &Game, steps: &[Step]) -> Outcome {
             || !(-1.0..=1.).contains(&c.y)
             || !c.look.is_finite()
             || !c.turn.is_finite()
-            || !c.button.is_empty() && !game.ui.iter().any(|w| w.action == c.button)
+            || c.aim_yaw
+                .is_some_and(|yaw| !(-360.0..=360.0).contains(&yaw))
+            || !(-1..=1).contains(&c.rotate)
+            || !(-1..=1).contains(&c.zoom)
+            || !c.button.is_empty()
+                && !game.ui.iter().any(|w| w.action == c.button)
+                && !(game.mechanic == "survival" && crate::sim::survival::button(&c.button))
     }) {
         Some("입력의 틱 수, 이동 방향, 회전 또는 버튼이 올바르지 않습니다.")
     } else {

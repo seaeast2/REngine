@@ -3,6 +3,9 @@ use crate::{
     sim::{self, Snapshot},
 };
 pub(crate) fn contents(template: &str, game: &Game, s: &Snapshot) -> String {
+    if let Some(text) = s.labels.get(template) {
+        return text.clone();
+    }
     let elapsed = s.elapsed as f32 / sim::HZ as f32;
     let seconds = if game.time_limit > 0. {
         (game.time_limit - elapsed).ceil().max(0.) as u32
@@ -27,6 +30,9 @@ pub(crate) fn contents(template: &str, game: &Game, s: &Snapshot) -> String {
 }
 
 pub(crate) fn defaults(game: &Game) -> Vec<Widget> {
+    if game.mechanic == "survival" {
+        return sim::survival::widgets(game);
+    }
     let mut widgets = vec![];
     let missing = |phase| !game.ui.iter().any(|w| w.phase == phase);
     let mut label =

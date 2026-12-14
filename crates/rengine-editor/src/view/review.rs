@@ -271,7 +271,7 @@ pub(super) fn navigate(
     lens: Single<(&Camera, &GlobalTransform), With<Lens>>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    if !session.editable {
+    if !session.editable || view.access.opened() {
         return;
     }
     if keys.just_pressed(KeyCode::F1) {

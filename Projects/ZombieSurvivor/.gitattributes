@@ -1,0 +1,6 @@
+game.json text eol=lf
+docs/*.md text eol=lf
+verification/*.md text eol=lf
+verification/*.json text eol=lf
+replay*.json text eol=lf
+assets/*.wav binary

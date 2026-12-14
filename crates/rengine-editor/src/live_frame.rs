@@ -11,6 +11,11 @@ use std::path::Path;
 
 pub(crate) fn visible(w: &Widget, snapshot: &Snapshot) -> bool {
     (w.phase == "all" || w.phase == snapshot.phase)
+        && (!w.text.starts_with("@survival.")
+            || snapshot
+                .labels
+                .get(&w.text)
+                .is_some_and(|s| !s.trim().is_empty()))
         && (w.text != "{message}" || !snapshot.message.is_empty())
 }
 
@@ -107,7 +112,12 @@ mod protocol {
                     || !(-1.0..=1.0).contains(&c.y)
                     || !c.turn.is_finite()
                     || !c.look.is_finite()
+                    || c.aim_yaw.is_some_and(|v| !v.is_finite())
+                    || !(-1..=1).contains(&c.rotate)
+                    || !(-1..=1).contains(&c.zoom)
                     || (!matches!(c.button.as_str(), "" | "start" | "retry")
+                        && !(game.mechanic == "survival"
+                            && crate::sim::survival::button(&c.button))
                         && !game.ui.iter().any(|w| w.action == c.button))
                 {
                     return Err("invalid live-frame input".into());

@@ -10,11 +10,37 @@ pub(crate) mod ui;
 pub use glb::check_bindings;
 pub const WIDTH: u32 = 1280;
 pub const HEIGHT: u32 = 720;
+
+/// Only the survival camera uses world-space zoom independent of player yaw.
+pub(crate) fn quarter_height(snapshot: &Snapshot) -> f32 {
+    snapshot
+        .vars
+        .get("zoom")
+        .copied()
+        .unwrap_or(18)
+        .clamp(12, 28) as f32
+}
+
+pub(crate) fn camera_hidden(game: &Game, actor: &Actor) -> bool {
+    (game.mode == "first_person" && actor.kind == "player")
+        || (game.mechanic == "survival"
+            && matches!(actor.kind.as_str(), "player" | "npc")
+            && actor.tags.iter().any(|t| t == "anchor"))
+}
+
 pub fn game_camera(game: &Game, snapshot: &Snapshot) -> Transform {
     let Some(player) = snapshot.actors.iter().find(|a| a.kind == "player") else {
         return Transform::default();
     };
     let pos = Vec3::from_array(player.pos);
+    if game.mechanic == "survival" {
+        let angle = snapshot.vars.get("camera_yaw").copied().unwrap_or(45) as f32;
+        let orientation = Quat::from_rotation_y(-angle.to_radians())
+            * Quat::from_rotation_x(-38_f32.to_radians());
+        let chest = pos + Vec3::Y * player.size[1] * 0.18;
+        return Transform::from_translation(chest + orientation * Vec3::Z * 48.)
+            .with_rotation(orientation);
+    }
     let yaw = Quat::from_rotation_y(-snapshot.yaw.to_radians());
     let pitch = Quat::from_rotation_x(snapshot.pitch.to_radians());
     match game.mode.as_str() {
@@ -37,6 +63,30 @@ pub fn game_camera(game: &Game, snapshot: &Snapshot) -> Transform {
         _ if player.tags.iter().any(|t| t == "fixed_camera") => Transform::from_xyz(0., 0., 10.),
         _ => Transform::from_xyz(pos.x, pos.y, 10.0),
     }
+}
+
+/// Invert the same orthographic transform as the scene and the headless
+/// observation. Use the walk plane under the player, never a hidden actor.
+#[cfg(any(feature = "render", test))]
+pub(crate) fn quarter_aim(
+    game: &Game,
+    snapshot: &Snapshot,
+    cursor_px: Vec2,
+    viewport: Vec2,
+) -> Option<f32> {
+    if game.mechanic != "survival" || !cursor_px.is_finite() || viewport.min_element() <= 0. {
+        return None;
+    }
+    let player = snapshot.actors.iter().find(|a| a.kind == "player")?;
+    let feet = Vec3::from_array(player.pos) - Vec3::Y * player.size[1] * 0.5;
+    let camera = game_camera(game, snapshot);
+    let pixel = (cursor_px - viewport * 0.5) * (quarter_height(snapshot) / viewport.y);
+    let origin = camera.translation + camera.rotation * Vec3::new(pixel.x, -pixel.y, 0.);
+    let direction = camera.rotation * Vec3::NEG_Z;
+    let point = origin + direction * ((feet.y - origin.y) / direction.y);
+    let delta = point - feet;
+    (delta.x * delta.x + delta.z * delta.z > 0.25 * 0.25)
+        .then(|| delta.x.atan2(-delta.z).to_degrees().rem_euclid(360.))
 }
 
 const NEAR: f32 = 0.05;
@@ -160,7 +210,12 @@ fn rotation(a: &Actor, spatial: bool) -> Quat {
 
 /// Clip all twelve box edges at the near plane before perspective division. A
 /// large wall may cross the frustum even when every corner lies outside it.
-fn bounds(game: &Game, camera: &Transform, a: &Actor) -> Option<(Vec2, Vec2)> {
+fn bounds(
+    game: &Game,
+    camera: &Transform,
+    a: &Actor,
+    ortho_height: Option<f32>,
+) -> Option<(Vec2, Vec2)> {
     let p = Vec3::from_array(a.pos);
     let r = rotation(a, game.is_3d());
     let half = Vec3::from_array(a.size) * 0.5;
@@ -172,10 +227,9 @@ fn bounds(game: &Game, camera: &Transform, a: &Actor) -> Option<(Vec2, Vec2)> {
     let (mut lo, mut hi) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
     let focal = 0.5 * SCREEN.y / (game.fov.to_radians() * 0.5).tan();
     let mut add = |v: Vec3| {
-        let k = if game.is_3d() {
-            focal / (-v.z).max(NEAR)
-        } else {
-            SCREEN.y / game.view_height
+        let k = match ortho_height {
+            Some(height) => SCREEN.y / height,
+            None => focal / (-v.z).max(NEAR),
         };
         let pixel = SCREEN * 0.5 + Vec2::new(v.x, -v.y) * k;
         lo = lo.min(pixel);
@@ -208,7 +262,11 @@ fn occlusion(game: &Game, camera: &Transform, actor: &Actor, solids: &[&Actor]) 
     let mut clear = 0;
     for (u, v) in [(0., 0.), (-0.4, 0.4), (0.4, 0.4), (-0.4, -0.4), (0.4, -0.4)] {
         let p = center + yaw * (size * Vec3::new(u, v, 0.));
-        let origin = if game.is_3d() {
+        let origin = if game.mechanic == "survival" {
+            // Parallel rays originate at different places on the near plane.
+            let back = camera.rotation * Vec3::Z;
+            p + back * ((camera.translation - p).dot(back) - NEAR)
+        } else if game.is_3d() {
             camera.translation
         } else {
             Vec3::new(p.x, p.y, p.z + 1.)
@@ -238,6 +296,11 @@ fn occlusion(game: &Game, camera: &Transform, actor: &Actor, solids: &[&Actor]) 
 
 pub fn observe(game: &Game, snapshot: &Snapshot) -> Value {
     let camera = game_camera(game, snapshot);
+    let ortho_height = if game.mechanic == "survival" {
+        Some(quarter_height(snapshot))
+    } else {
+        (!game.is_3d()).then_some(game.view_height)
+    };
     let solids: Vec<_> = snapshot
         .actors
         .iter()
@@ -247,13 +310,13 @@ pub fn observe(game: &Game, snapshot: &Snapshot) -> Value {
         .actors
         .iter()
         .map(|a| {
-            let rect = bounds(game, &camera, a);
+            let rect = bounds(game, &camera, a, ortho_height);
             let projected = rect.map(|(l, h)| [l.x, l.y, h.x - l.x, h.y - l.y]);
             let clipped =
                 rect.is_some_and(|(l, h)| l.min_element() < 0. || (h - SCREEN).max_element() > 0.);
             let in_frame =
                 rect.is_some_and(|(l, h)| h.min_element() > 0. && (SCREEN - l).min_element() > 0.);
-            let hidden = game.mode == "first_person" && a.kind == "player";
+            let hidden = camera_hidden(game, a);
             json!({"id":a.id,"kind":a.kind,"rect_px":projected,"behind_near_plane":rect.is_none(),
             "in_frame":in_frame && !hidden, "clipped":clipped, "camera_hidden":hidden,
             "occlusion":(in_frame && !hidden).then(||occlusion(game,&camera,a,&solids))})
@@ -264,7 +327,7 @@ pub fn observe(game: &Game, snapshot: &Snapshot) -> Value {
         .iter()
         .chain(&game.ui)
         .enumerate()
-        .filter(|(_, w)| w.phase == "all" || w.phase == snapshot.phase)
+        .filter(|(_, w)| crate::live_frame::visible(w, snapshot))
         .filter_map(|(i, w)| {
             let text = ui::contents(&w.text, game, snapshot);
             if w.text == "{message}" && text.is_empty() {
@@ -288,7 +351,7 @@ pub fn observe(game: &Game, snapshot: &Snapshot) -> Value {
         .collect();
     json!({
         "camera":{"mode":game.mode,"position":camera.translation.to_array(),"rotation_xyzw":camera.rotation.to_array(),
-        "vertical_fov_deg":game.is_3d().then_some(game.fov),"view_height":(!game.is_3d()).then_some(game.view_height)},
+        "vertical_fov_deg":ortho_height.is_none().then_some(game.fov),"view_height":ortho_height},
         "resolution":[WIDTH,HEIGHT],"observed_tick":snapshot.tick,"phase":snapshot.phase,
         "method":"projected_box_and_five_solid_rays","objects":objects,"hud":hud
     })
@@ -406,5 +469,48 @@ mod tests {
         assert_eq!(actor["rect_px"], json!([610., 330., 60., 60.]));
         assert_eq!(shot["hud"][0]["rect_px"], json!([0., 0., 640., 360.]));
         assert_eq!(shot["hud"][0]["text"], "Room / 3");
+    }
+
+    #[test]
+    fn quarter_turns_and_zoom_round_trip_a_ground_target_independent_of_facing() {
+        let mut game = stage();
+        game.mode = "third_person".into();
+        let mut s = Simulation::new(&game).snapshot();
+        game.mechanic = "survival".into();
+        let player = s.actors.iter_mut().find(|a| a.id == "pilot").unwrap();
+        player.tags.push("anchor".into());
+        player.pos = [2., 3., -1.];
+        player.size[1] = 2.;
+        let feet = Vec3::new(2., 2., -1.);
+        let key = s.actors.iter_mut().find(|a| a.id == "key").unwrap();
+        key.pos = (feet + Vec3::X * 4.).to_array();
+        let center = |v: &Value| {
+            let r = |i: usize| v["rect_px"][i].as_f64().unwrap() as f32;
+            Vec2::new(r(0) + r(2) * 0.5, r(1) + r(3) * 0.5)
+        };
+        for angle in [45, 135, 225, 315] {
+            s.vars.insert("camera_yaw".into(), angle);
+            let camera = game_camera(&game, &s);
+            s.yaw += 90.;
+            assert_eq!(game_camera(&game, &s), camera);
+            for height in [12, 18, 28] {
+                s.vars.insert("zoom".into(), height);
+                let shot = observe(&game, &s);
+                assert!(shot["camera"]["vertical_fov_deg"].is_null());
+                assert_eq!(shot["camera"]["view_height"].as_f64(), Some(height as f64));
+                let objects = shot["objects"].as_array().unwrap();
+                let anchor = objects.iter().find(|a| a["id"] == "pilot").unwrap();
+                assert_eq!(anchor["camera_hidden"], true);
+                let key = objects.iter().find(|a| a["id"] == "key").unwrap();
+                let p = center(key);
+                for scale in [1., 1.5] {
+                    let aim = quarter_aim(&game, &s, p * scale, SCREEN * scale).unwrap();
+                    assert!((aim - 90.).abs() < 0.001);
+                }
+                let local = camera.rotation.inverse() * (feet - camera.translation);
+                let dead = SCREEN * 0.5 + Vec2::new(local.x, -local.y) * SCREEN.y / height as f32;
+                assert_eq!(quarter_aim(&game, &s, dead, SCREEN), None);
+            }
+        }
     }
 }

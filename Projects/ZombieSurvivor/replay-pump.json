@@ -1,0 +1,404 @@
+{
+  "steps": [
+    {
+      "ticks": 1,
+      "input": {
+        "start": true
+      }
+    },
+    {
+      "ticks": 14399,
+      "input": {}
+    },
+    {
+      "ticks": 100,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90.0
+      }
+    },
+    {
+      "ticks": 75,
+      "input": {
+        "x": -0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 0.0
+      }
+    },
+    {
+      "ticks": 25,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90.0
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 31,
+      "input": {}
+    },
+    {
+      "ticks": 103,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90.0
+      }
+    },
+    {
+      "ticks": 250,
+      "input": {
+        "x": -0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 0.0
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 241,
+      "input": {}
+    },
+    {
+      "ticks": 964,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90.0
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 241,
+      "input": {}
+    },
+    {
+      "ticks": 41,
+      "input": {
+        "x": -0.6941719,
+        "y": -0.6941719,
+        "aim_yaw": -90.0
+      }
+    },
+    {
+      "ticks": 700,
+      "input": {
+        "x": -0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 0.0
+      }
+    },
+    {
+      "ticks": 52,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": -90.0
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": -90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 31,
+      "input": {}
+    },
+    {
+      "ticks": 73,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": -90.0
+      }
+    },
+    {
+      "ticks": 30,
+      "input": {
+        "x": -0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 0.0
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": -90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 31,
+      "input": {}
+    },
+    {
+      "ticks": 30,
+      "input": {
+        "x": 0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": 180.0
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": -90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "button": "confirm"
+      }
+    },
+    {
+      "ticks": 301,
+      "input": {}
+    },
+    {
+      "ticks": 67,
+      "input": {
+        "x": 0.70358884,
+        "y": 0.70358884,
+        "aim_yaw": 90.0,
+        "dash": true
+      }
+    },
+    {
+      "ticks": 160,
+      "input": {
+        "x": 0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": 180.0,
+        "dash": true
+      }
+    },
+    {
+      "ticks": 64,
+      "input": {
+        "x": 0.70121422,
+        "y": 0.70121422,
+        "aim_yaw": 90.0,
+        "dash": true
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 61,
+      "input": {}
+    },
+    {
+      "ticks": 74,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90.0
+      }
+    },
+    {
+      "ticks": 28,
+      "input": {
+        "x": -0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 0.0
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 61,
+      "input": {}
+    },
+    {
+      "ticks": 42,
+      "input": {
+        "x": 0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": 180.0
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 241,
+      "input": {}
+    },
+    {
+      "ticks": 336,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": -90.0
+      }
+    },
+    {
+      "ticks": 1350,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": -90.0
+      }
+    },
+    {
+      "ticks": 36,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": -90.0
+      }
+    },
+    {
+      "ticks": 975,
+      "input": {
+        "x": 0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": 180.0
+      }
+    },
+    {
+      "ticks": 279,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": -90.0
+      }
+    },
+    {
+      "ticks": 75,
+      "input": {
+        "x": 0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": 180.0
+      }
+    },
+    {
+      "ticks": 135,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": -90.0
+      }
+    },
+    {
+      "ticks": 20,
+      "input": {
+        "aim_yaw": 0
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "interact": true
+      }
+    },
+    {
+      "ticks": 241,
+      "input": {}
+    },
+    {
+      "ticks": 28245,
+      "input": {}
+    }
+  ],
+  "expect": [
+    "start",
+    "interact:laundry_door",
+    "interact:ladder_west",
+    "interact:ladder_east",
+    "interact:pump_door",
+    "interact:battery",
+    "signal:pump_started",
+    "interact:pump",
+    "interact:water_door",
+    "interact:jug",
+    "interact:dispenser",
+    "interact:tank",
+    "signal:water_stored",
+    "won"
+  ],
+  "phase": "won"
+}

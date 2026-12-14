@@ -32,7 +32,7 @@ fn note(hz: f32, duration: u32) -> Vec<u8> {
 pub(super) fn play(
     mut commands: Commands,
     mut session: ResMut<Session>,
-    view: Res<View>,
+    mut view: ResMut<View>,
     server: Res<AssetServer>,
     mut sounds: ResMut<Assets<AudioSource>>,
     mut cache: Local<BTreeMap<(u32, u32), Handle<AudioSource>>>,
@@ -40,6 +40,7 @@ pub(super) fn play(
     for cue in session.simulation.take_audio() {
         let asset = match cue {
             Action::Tone { hz, duration } => {
+                view.access.hear("tone");
                 let key = (hz.to_bits(), duration);
                 if let Some(handle) = cache.get(&key) {
                     handle.clone()
@@ -62,7 +63,9 @@ pub(super) fn play(
                 else {
                     continue;
                 };
-                server.load(asset.path.clone())
+                let handle = server.load(asset.path.clone());
+                view.access.hear(&id);
+                handle
             }
             _ => continue,
         };

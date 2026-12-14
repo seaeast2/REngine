@@ -6,12 +6,19 @@ use crate::{
 use serde_json::{Value, json};
 use std::{fs, path::Path, process::Command};
 
-pub fn verify(root: &Path) -> Result<Value> {
+pub mod resume;
+
+fn release(root: &Path) -> Result<(String, Revision)> {
     let (revision, stored) = project::load(root)?;
     let expected = fs::read_to_string(root.join("release.id"))?;
     if expected != revision {
         return Err("packaged game revision mismatch".into());
     }
+    Ok((revision, stored))
+}
+
+pub fn verify(root: &Path) -> Result<Value> {
+    let (revision, stored) = release(root)?;
     let end = validate::complete(root, &stored.game)?;
     Ok(
         json!({"revision":revision,"phase":end.phase,"tick":end.tick,"events":end.events,"score":end.score}),

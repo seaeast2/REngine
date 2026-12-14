@@ -23,7 +23,17 @@ rustc-ice-*.txt
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
-Projects/
+/Projects/*
+!/Projects/ZombieSurvivor/
+/Projects/ZombieSurvivor/*
+!/Projects/ZombieSurvivor/docs/
+!/Projects/ZombieSurvivor/verification/
+!/Projects/ZombieSurvivor/scripts/
+!/Projects/ZombieSurvivor/assets/
+!/Projects/ZombieSurvivor/game.json
+!/Projects/ZombieSurvivor/README.md
+!/Projects/ZombieSurvivor/.gitattributes
+!/Projects/ZombieSurvivor/replay*.json
 __pycache__/
 
 # Local outputs of dragging a sample design onto the editor

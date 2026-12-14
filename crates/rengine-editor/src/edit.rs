@@ -66,6 +66,18 @@ fn change(data: &mut Value, cmd: &Value, op: &str) -> Result<()> {
         return Err(format!("invalid or protected path {path}").into());
     }
     let value = cmd.get("value").ok_or("expected value")?.clone();
+    // Optional settings are omitted from non-survival games on disk. Expand a
+    // typed object here so a subsequent pointer can address any default field.
+    if name.is_none() && op == "set" {
+        if path == "/survival" {
+            let settings: Option<crate::sim::survival::Settings> = serde_json::from_value(value)?;
+            target["survival"] = json!(settings);
+            return Ok(());
+        }
+        if path.starts_with("/survival/") && target["survival"].is_null() {
+            target["survival"] = json!(crate::sim::survival::Settings::default());
+        }
+    }
     let field = target
         .pointer_mut(path)
         .ok_or_else(|| format!("unknown field {path}"))?;
@@ -272,6 +284,8 @@ pub fn diff(before: &Game, after: &Game) -> Value {
     let mut b = json!(after);
     a["mechanic"] = json!(before.mechanic);
     b["mechanic"] = json!(after.mechanic);
+    a["survival"] = json!(before.survival);
+    b["survival"] = json!(after.survival);
     a["scenarios"] = json!(before.scenarios);
     b["scenarios"] = json!(after.scenarios);
     let mut diff = json!({});
@@ -298,4 +312,53 @@ pub fn diff(before: &Game, after: &Game) -> Value {
         }
     }
     diff
+}
+
+#[cfg(test)]
+mod survival_edits {
+    use super::*;
+    #[test]
+    fn optional_settings_support_pointer_edits_replacement_and_removal() {
+        let root = Path::new(".");
+        let initial = Game::default();
+        let settings = apply(
+            root,
+            &initial,
+            &json!([
+                {"op":"set","path":"/survival/angle","value":85},
+                {"op":"set","path":"/survival/range","value":12}
+            ]),
+        )
+        .unwrap();
+        assert_eq!(settings.survival.as_ref().unwrap().angle, 85.);
+        let edited = apply(
+            root,
+            &settings,
+            &json!([
+                {"op":"set","path":"/survival","value":{"days":7}},
+                {"op":"set","path":"/survival/angle","value":100}
+            ]),
+        )
+        .unwrap();
+        assert_eq!(edited.survival.as_ref().unwrap().days, 7);
+        assert!(
+            apply(
+                root,
+                &edited,
+                &json!([
+                    {"op":"set","path":"/survival/bad_field","value":true}
+                ])
+            )
+            .is_err()
+        );
+        let cleared = apply(
+            root,
+            &edited,
+            &json!([{"op":"set","path":"/survival","value":null}]),
+        )
+        .unwrap();
+        assert_eq!(diff(&edited, &cleared)["survival"]["before"]["days"], 7);
+        assert!(cleared.survival.is_none());
+        assert_eq!(diff(&initial, &cleared), json!({}));
+    }
 }

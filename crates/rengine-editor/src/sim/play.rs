@@ -14,9 +14,16 @@ impl Simulation {
                     && (w.phase == "all" || w.phase == self.state.phase)
                     && (w.text != "{message}" || !self.state.message.is_empty())
             });
-        let retry = input.retry || input.button == "retry";
+        let reseed = self.game.mechanic == "survival"
+            && input.button == "retry_seed"
+            && matches!(self.state.phase.as_str(), "won" | "lost");
+        let retry = input.retry || input.button == "retry" || reseed;
         if retry {
-            *self = Self::new(&self.game);
+            if self.game.mechanic == "survival" {
+                survival::setup::retry(self, reseed);
+            } else {
+                *self = Self::new(&self.game);
+            }
         }
         self.state.tick = tick;
         self.state
@@ -25,7 +32,24 @@ impl Simulation {
         if self.player.is_empty() {
             return;
         }
-        if self.state.phase == "title" && (input.start || input.button == "start" || retry) {
+        let survival_mode = self.game.mechanic == "survival"
+            && matches!(input.button.as_str(), "seven" | "endless" | "first");
+        if self.game.mechanic == "survival"
+            && self.state.phase == "title"
+            && input.button.starts_with("world.")
+            && survival::setup::cycle(self, &input.button)
+        {
+            return;
+        }
+        if self.state.phase == "title"
+            && (input.start || input.button == "start" || survival_mode || retry)
+        {
+            if survival_mode {
+                survival::select_mode(self, &input.button);
+            }
+            if self.game.mechanic == "survival" {
+                survival::setup::launch(self);
+            }
             self.state.phase = "playing".into();
             self.emit("start", "");
         }
@@ -51,6 +75,7 @@ impl Simulation {
             "puzzle" => puzzle::step(self, input),
             "strategy" => strategy::step(self, input),
             "platform" => platform::step(self, input),
+            "survival" => survival::step(self, input),
             _ => {
                 self.advance(input);
                 if input.interact || input.button == "interact" {
@@ -290,6 +315,15 @@ impl Simulation {
             });
         }
         next.stream();
+        if let Some(mut world) = next.state.survival.take() {
+            if next.game.mechanic != "survival" {
+                return Err("unexpected survival state".into());
+            }
+            world.restore(&next)?;
+            next.state.survival = Some(world);
+        } else if next.game.mechanic == "survival" {
+            return Err("missing survival state".into());
+        }
         *self = next;
         Ok(())
     }

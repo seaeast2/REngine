@@ -1,12 +1,26 @@
 use super::*;
 use bevy::asset::{LoadState, RecursiveDependencyLoadState, UntypedHandle};
+use bevy::{color::ColorToPacked, light::NotShadowCaster};
 
 #[derive(Resource)]
 pub(super) struct Offscreen(pub Handle<Image>);
 
+/// Collected only for project profiling. This measures command generation,
+/// not Bevy's later deferred commands, extraction or GPU execution.
+#[derive(Resource, Default, Clone, Copy)]
+pub(super) struct DrawMetrics {
+    pub duration: Duration,
+    pub live: usize,
+    pub created: usize,
+    pub removed: usize,
+    pub moved: usize,
+    pub recolored: usize,
+}
+
 #[derive(Resource, Default)]
 pub(super) struct Graphics {
     meshes: BTreeMap<&'static str, Handle<Mesh>>,
+    palette: BTreeMap<([u8; 4], bool), Handle<StandardMaterial>>,
     pub(super) loaded: BTreeMap<String, UntypedHandle>,
     live: BTreeMap<String, Body>,
 }
@@ -16,15 +30,63 @@ struct Body {
     entity: Entity,
     color: Color,
     surface: Surface,
+    pose: Transform,
+    unlit: bool,
+    shape: &'static str,
+    visited: bool,
 }
 
 enum Surface {
     Flat(Handle<ColorMaterial>),
     Solid(Handle<StandardMaterial>),
+    Shared,
     Model,
 }
 
+impl Body {
+    fn reusable(&self, item: &Item<'_>, shape: &str, quarter: bool) -> bool {
+        if self.asset != item.asset || self.shape != shape {
+            return false;
+        }
+        let blended = self.color.alpha() < 1.;
+        if quarter && blended != (item.color.alpha() < 1.) {
+            return false;
+        }
+        // Only a fully opaque instance in the shared quarter-view palette
+        // can switch lighting in place. Transparent draws retain their old
+        // lifetime and sorting behavior, as do texture and model roots.
+        self.unlit == item.unlit || (quarter && !blended && matches!(self.surface, Surface::Shared))
+    }
+}
+
 impl Graphics {
+    // Give equal-coloured, untextured primitives the same material handle.
+    // This enables Bevy's automatic instancing while keeping culling per box.
+    // A tile becoming a dim memory must not tint every other instance.
+    fn shared_material(
+        &mut self,
+        item: &Item<'_>,
+        materials: &mut Assets<StandardMaterial>,
+    ) -> Handle<StandardMaterial> {
+        let key = (item.color.to_srgba().to_u8_array(), item.unlit);
+        self.palette
+            .entry(key)
+            .or_insert_with(|| {
+                materials.add(StandardMaterial {
+                    base_color: item.color,
+                    alpha_mode: if item.color.alpha() < 1. {
+                        AlphaMode::Blend
+                    } else {
+                        AlphaMode::Opaque
+                    },
+                    perceptual_roughness: 0.89,
+                    unlit: item.unlit,
+                    ..default()
+                })
+            })
+            .clone()
+    }
+
     pub(super) fn actor(&self, id: &str) -> Option<Entity> {
         self.live
             .get(&format!("actor/{id}"))
@@ -59,25 +121,57 @@ pub(super) fn setup(
         lens.insert(RenderTarget::Image(image.0.clone().into()));
     }
     if view.spatial() {
-        lens.insert((
-            Camera3d::default(),
+        let quarter = view.game.mechanic == "survival";
+        let projection = if quarter {
+            Projection::Orthographic(OrthographicProjection {
+                scaling_mode: ScalingMode::FixedVertical {
+                    viewport_height: view.game.view_height,
+                },
+                near: 0.05,
+                ..OrthographicProjection::default_3d()
+            })
+        } else {
             Projection::Perspective(PerspectiveProjection {
                 fov: view.game.fov.to_radians(),
                 near: 0.05,
                 ..default()
-            }),
-        ));
-        commands.spawn((
+            })
+        };
+        lens.insert((Camera3d::default(), projection));
+        let mut sun = commands.spawn((
             DirectionalLight {
                 shadow_maps_enabled: true,
-                illuminance: 14000.,
+                color: if quarter {
+                    color("#ffe6bd")
+                } else {
+                    Color::WHITE
+                },
+                illuminance: if quarter { 11500. } else { 14000. },
                 ..default()
             },
-            Transform::from_xyz(5., 10., 3.).looking_at(Vec3::ZERO, Vec3::Y),
+            if quarter {
+                Transform::from_xyz(5., 8., 4.)
+            } else {
+                Transform::from_xyz(5., 10., 3.)
+            }
+            .looking_at(Vec3::ZERO, Vec3::Y),
         ));
+        if quarter {
+            // Orthographic pixels have a constant world size. One cascade
+            // covering the actual play volume is enough even at widest zoom.
+            sun.insert(
+                bevy::light::CascadeShadowConfigBuilder {
+                    num_cascades: 1,
+                    minimum_distance: 16.,
+                    maximum_distance: 80.,
+                    ..default()
+                }
+                .build(),
+            );
+        }
         commands.insert_resource(GlobalAmbientLight {
-            color: color("#dcecff"),
-            brightness: 450.,
+            color: color(if quarter { "#bfddff" } else { "#dcecff" }),
+            brightness: if quarter { 640. } else { 450. },
             ..default()
         });
         graphics.meshes.insert("box", meshes.add(Cuboid::default()));
@@ -119,8 +213,27 @@ pub(super) fn setup(
     commands.insert_resource(graphics);
 }
 
+enum ItemKey<'a> {
+    Actor(&'a str),
+    Generated(String),
+}
+
+impl ItemKey<'_> {
+    fn lookup<'a>(&'a self, scratch: &'a mut String) -> &'a str {
+        match self {
+            Self::Actor(id) => {
+                scratch.clear();
+                scratch.push_str("actor/");
+                scratch.push_str(id);
+                scratch.as_str()
+            }
+            Self::Generated(key) => key,
+        }
+    }
+}
+
 struct Item<'a> {
-    key: String,
+    key: ItemKey<'a>,
     pose: Transform,
     color: Color,
     shape: &'a str,
@@ -134,7 +247,7 @@ fn part(prefix: &str, p: motion::Part, spatial: bool) -> Item<'static> {
         pos.z += 0.01;
     }
     Item {
-        key: format!("{prefix}/{}", p.id),
+        key: ItemKey::Generated(format!("{prefix}/{}", p.id)),
         shape: "box",
         asset: "",
         color: color(&p.color),
@@ -147,12 +260,13 @@ fn part(prefix: &str, p: motion::Part, spatial: bool) -> Item<'static> {
     }
 }
 
-fn items(view: &View) -> Vec<Item<'_>> {
+// Keep snapshot order, including generated rig parts and burst particles.
+// Emit directly instead of allocating a second full scene each frame.
+fn items<'a>(view: &'a View, mut visit: impl FnMut(Item<'a>)) {
     let spatial = view.spatial();
-    let mut items = Vec::with_capacity(view.actors().len());
     let tick = u64::from(view.snapshot.tick);
     for actor in view.actors() {
-        if view.review.is_none() && view.game.mode == "first_person" && actor.kind == "player" {
+        if view.review.is_none() && crate::space::camera_hidden(&view.game, actor) {
             continue;
         }
         let angle = actor.yaw.to_radians();
@@ -165,11 +279,15 @@ fn items(view: &View) -> Vec<Item<'_>> {
         if !spatial && actor.kind == "player" {
             translation.z += 0.005;
         }
-        items.push(Item {
-            key: format!("actor/{}", actor.id),
+        visit(Item {
+            key: ItemKey::Actor(&actor.id),
             shape: &actor.shape,
             asset: &actor.asset,
-            color: color(&actor.color),
+            color: if view.game.mechanic == "survival" && view.review.is_none() {
+                view.access.actor_color(actor)
+            } else {
+                color(&actor.color)
+            },
             unlit: actor.tags.iter().any(|tag| tag == "unlit"),
             pose: Transform {
                 translation,
@@ -184,7 +302,7 @@ fn items(view: &View) -> Vec<Item<'_>> {
                 if skinned && p.id.starts_with("bone/") {
                     continue;
                 }
-                items.push(part(&prefix, p, spatial));
+                visit(part(&prefix, p, spatial));
             }
         }
     }
@@ -196,11 +314,10 @@ fn items(view: &View) -> Vec<Item<'_>> {
                 burst.pos,
                 tick.saturating_sub(u64::from(burst.tick)),
             ) {
-                items.push(part(&prefix, p, spatial));
+                visit(part(&prefix, p, spatial));
             }
         }
     }
-    items
 }
 
 // Preserve GLB scene roots and mesh/material handles as transforms and particle colors change.
@@ -211,20 +328,39 @@ pub(super) fn refresh(
     server: Res<AssetServer>,
     mut flat: ResMut<Assets<ColorMaterial>>,
     mut solid: ResMut<Assets<StandardMaterial>>,
+    metrics: Option<ResMut<DrawMetrics>>,
 ) {
     if !view.is_changed() {
+        if let Some(mut metrics) = metrics {
+            *metrics = default();
+        }
         return;
     }
-    let mut old = std::mem::take(&mut graphics.live);
-    for item in items(&view) {
-        if old.get(&item.key).is_some_and(|b| b.asset != item.asset)
-            && let Some(body) = old.remove(&item.key)
+    let started = metrics.as_ref().map(|_| Instant::now());
+    let mut counts = DrawMetrics::default();
+    // Temporarily detach the tree for independent material access. Reuse its
+    // keys and nodes in place, even if every frame supplies a new snapshot.
+    let mut live = std::mem::take(&mut graphics.live);
+    let previous = live.len();
+    let mut scratch = String::new();
+    let quarter = view.game.mechanic == "survival";
+    items(&view, |item| {
+        let key = item.key.lookup(&mut scratch);
+        let shape = graphics
+            .meshes
+            .get_key_value(item.shape)
+            .map_or("box", |(&name, _)| name);
+        if let Some(body) = live.get_mut(key)
+            && body.reusable(&item, shape, quarter)
         {
-            commands.entity(body.entity).despawn();
-        }
-        if let Some(mut body) = old.remove(&item.key) {
-            commands.entity(body.entity).insert(item.pose);
-            if body.color != item.color {
+            body.visited = true;
+            if item.pose != body.pose {
+                counts.moved += 1;
+                body.pose = item.pose;
+                commands.entity(body.entity).insert(item.pose);
+            }
+            if body.color != item.color || body.unlit != item.unlit {
+                counts.recolored += 1;
                 body.color = item.color;
                 match &body.surface {
                     Surface::Flat(h) => {
@@ -237,20 +373,45 @@ pub(super) fn refresh(
                             m.base_color = item.color;
                         }
                     }
+                    Surface::Shared => {
+                        let material = graphics.shared_material(&item, &mut solid);
+                        let mut entity = commands.entity(body.entity);
+                        entity.insert(MeshMaterial3d(material));
+                        if body.unlit != item.unlit {
+                            if item.unlit {
+                                entity.insert(NotShadowCaster);
+                            } else {
+                                entity.remove::<NotShadowCaster>();
+                            }
+                            body.unlit = item.unlit;
+                        }
+                    }
                     Surface::Model => {}
                 }
             }
-            graphics.live.insert(item.key, body);
-            continue;
+            return;
         }
-        let asset = view.game.assets.iter().find(|a| a.id == item.asset);
-        let mesh = graphics
-            .meshes
-            .get(item.shape)
-            .unwrap_or(&graphics.meshes["box"])
-            .clone();
+        if let Some(previous) = live.remove(key) {
+            commands.entity(previous.entity).despawn();
+        }
+        counts.created += 1;
+        let shared = quarter && item.asset.is_empty() && view.spatial();
+        let asset = if shared {
+            None
+        } else {
+            view.game.assets.iter().find(|a| a.id == item.asset)
+        };
+        let mesh = graphics.meshes[shape].clone();
         let mut entity = commands.spawn(item.pose);
-        let surface = if let Some(model) = asset.filter(|a| a.kind == "model" && view.spatial()) {
+        let surface = if shared {
+            let material = graphics.shared_material(&item, &mut solid);
+            entity.insert((Mesh3d(mesh), MeshMaterial3d(material)));
+            if item.unlit || item.color.alpha() < 1. {
+                // Fog, remembered surfaces and glass do not cast real shadows.
+                entity.insert(NotShadowCaster);
+            }
+            Surface::Shared
+        } else if let Some(model) = asset.filter(|a| a.kind == "model" && view.spatial()) {
             let scene = GltfAssetLabel::Scene(skin::scene(model)).from_asset(model.path.clone());
             let root = WorldAssetRoot(
                 server
@@ -314,10 +475,83 @@ pub(super) fn refresh(
             entity: entity.id(),
             color: item.color,
             surface,
+            pose: item.pose,
+            unlit: item.unlit,
+            shape,
+            visited: true,
         };
-        graphics.live.insert(item.key, body);
+        live.insert(key.to_owned(), body);
+    });
+    // BTreeMap visits missing entities in the same key order as the previous
+    // drain. No unseen object, including its shadow, survives this frame.
+    live.retain(|_, body| {
+        if std::mem::take(&mut body.visited) {
+            true
+        } else {
+            commands.entity(body.entity).despawn();
+            false
+        }
+    });
+    graphics.live = live;
+    if let (Some(mut metrics), Some(start)) = (metrics, started) {
+        counts.live = graphics.live.len();
+        counts.removed = previous + counts.created - counts.live;
+        counts.duration = start.elapsed();
+        *metrics = counts;
     }
-    for body in old.into_values() {
-        commands.entity(body.entity).despawn();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_lighting_switch_only_reuses_an_opaque_shared_primitive() {
+        let mut body = Body {
+            asset: String::new(),
+            entity: Entity::PLACEHOLDER,
+            color: Color::WHITE,
+            surface: Surface::Shared,
+            pose: Transform::IDENTITY,
+            unlit: false,
+            shape: "box",
+            visited: false,
+        };
+        let mut item = Item {
+            key: ItemKey::Actor("tile"),
+            pose: body.pose,
+            color: body.color,
+            shape: "box",
+            asset: "",
+            unlit: true,
+        };
+        assert!(body.reusable(&item, "box", true));
+        assert!(!body.reusable(&item, "box", false));
+        assert!(!body.reusable(&item, "sphere", true));
+        item.color = Color::srgba(1., 1., 1., 0.5);
+        assert!(!body.reusable(&item, "box", true));
+        body.color = item.color;
+        assert!(!body.reusable(&item, "box", true));
+        item.unlit = false;
+        assert!(body.reusable(&item, "box", true));
+        body.surface = Surface::Model;
+        body.color = Color::WHITE;
+        item.color = Color::WHITE;
+        item.unlit = true;
+        assert!(!body.reusable(&item, "box", true));
+    }
+
+    #[test]
+    fn actor_lookup_keeps_the_existing_key_namespace() {
+        let mut buffer = String::new();
+        assert_eq!(
+            ItemKey::Actor("ground/1/72/65").lookup(&mut buffer),
+            "actor/ground/1/72/65"
+        );
+        assert_eq!(ItemKey::Actor("arm").lookup(&mut buffer), "actor/arm");
+        assert_eq!(
+            ItemKey::Generated("part/arm".into()).lookup(&mut buffer),
+            "part/arm"
+        );
     }
 }

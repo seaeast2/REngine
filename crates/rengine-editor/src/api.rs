@@ -171,6 +171,19 @@ pub fn call(root: &Path, tool: &str, args: &Value) -> Result<Value> {
         }
         "sample_motion" => motion::sample(game, args)?,
         "query_space" => space::query(game, args)?,
+        "observe_survivor" => {
+            let mut test = game.clone();
+            if test.mechanic != "survival" {
+                return Err("observe_survivor requires survival".into());
+            }
+            if let Some(value) = args.get("replay") {
+                test.replay = serde_json::from_value(value.clone())?;
+            }
+            validate::ensure(root, &test)?;
+            let shot = sim::replay_at(&test, tick(args)?)?;
+            // No authored actor lookup here. Only the simulated observer is allowed.
+            sim::survival::observation(&shot)
+        }
         "find_route" => crate::navigation::find_route(game, args)?,
         "verify_game" => crate::evidence::verify(root, &id, game, args)?,
         "check_terrain" => crate::terrain::check(game, args)?,

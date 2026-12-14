@@ -117,6 +117,11 @@ pub fn definitions() -> Vec<Value> {
             "actor rig clip effect tick",
         ),
         (
+            "observe_survivor",
+            "Return the survival player's perceived targets, actions, memories and vitals at a replay tick. No hidden entities or world coordinates.",
+            "replay tick",
+        ),
+        (
             "observe_view",
             "Get projected AABBs, blockers and HUD at a replay tick. Set capture for actual Bevy PNG.",
             "tick capture",

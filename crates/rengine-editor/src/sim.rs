@@ -9,6 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 mod benchmark;
 mod delivery;
 mod fps;
+#[cfg(feature = "render")]
+pub(crate) mod frame_metrics;
 mod platform;
 mod play;
 mod puzzle;
@@ -17,6 +19,7 @@ mod rogue;
 mod souls;
 mod spatial;
 mod strategy;
+pub mod survival;
 #[cfg(test)]
 mod tests;
 mod validation;
@@ -31,6 +34,10 @@ fn inactive(v: &bool) -> bool {
     !*v
 }
 
+fn zero(v: &i32) -> bool {
+    *v == 0
+}
+
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Controls {
@@ -38,6 +45,18 @@ pub struct Controls {
     pub y: f32,
     pub turn: f32,
     pub look: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aim_yaw: Option<f32>,
+    #[serde(skip_serializing_if = "inactive")]
+    pub crouch: bool,
+    #[serde(skip_serializing_if = "inactive")]
+    pub focus: bool,
+    #[serde(skip_serializing_if = "inactive")]
+    pub hold: bool,
+    #[serde(skip_serializing_if = "zero")]
+    pub rotate: i32,
+    #[serde(skip_serializing_if = "zero")]
+    pub zoom: i32,
     pub start: bool,
     pub jump: bool,
     #[serde(skip_serializing_if = "inactive")]
@@ -149,6 +168,8 @@ pub struct Flash {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Snapshot {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub labels: BTreeMap<String, String>,
     pub actors: Vec<Actor>,
     pub yaw: f32,
     pub pitch: f32,
@@ -171,6 +192,8 @@ pub struct Snapshot {
 
 #[derive(Default, Serialize, Deserialize)]
 struct Session {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    survival: Option<Box<survival::State>>,
     #[serde(skip)]
     audio: Vec<Action>,
     #[serde(default)]
@@ -266,6 +289,9 @@ impl Simulation {
             sim.dormant.insert(actor.id.clone(), actor.clone());
         }
         sim.stream();
+        if game.mechanic == "survival" && !sim.player.is_empty() {
+            sim.state.survival = Some(Box::new(survival::State::new(&sim)));
+        }
         sim
     }
 
@@ -331,8 +357,13 @@ impl Simulation {
 
     pub fn snapshot(&self) -> Snapshot {
         let s = &self.state;
-        Snapshot {
-            actors: self.visible().cloned().collect(),
+        let mut out = Snapshot {
+            labels: BTreeMap::new(),
+            actors: if s.survival.is_some() {
+                Vec::new()
+            } else {
+                self.visible().cloned().collect()
+            },
             yaw: s.yaw,
             pitch: s.pitch,
             phase: s.phase.clone(),
@@ -349,6 +380,10 @@ impl Simulation {
             zones: self.zones.clone(),
             elapsed: s.elapsed,
             vars: s.vars.clone(),
+        };
+        if let Some(world) = &s.survival {
+            world.frame(self, &mut out);
         }
+        out
     }
 }

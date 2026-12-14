@@ -14,7 +14,7 @@ const HELP: &str = r#"REngine Editor
   rengine create <design.md> <project> [--offline] [--no-package] [--no-capture]
   rengine revise <note.md> <project> [--visual] [--dry-run]
   rengine <design.md>                   create adjacent project and tested package
-  rengine example <template> <project>  topdown | platformer | first_person | third_person | delivery
+  rengine example <template> <project>  topdown | platformer | first_person | third_person | delivery | survival
   rengine play <project>                launch the game
   rengine review <project> [--focus ID] launch viewport, hierarchy and inspector
   rengine preview <project> [--watch]   write local HTML with Markdown and scene map
@@ -25,6 +25,9 @@ const HELP: &str = r#"REngine Editor
   rengine reproduce <project> <run_id> <index> [--no-capture] [--tick N] [--watch]
   rengine verify <project>              run regressions and capture replay evidence
   rengine build <project>               package and independently replay the game
+  rengine verify-resume <package> <new-folder> [--tick N]   compare two Game processes
+  Game --verify-resume <new-folder> [--tick N]             use only a fresh save slot
+  rengine format-project                read a game.json from stdin, write canonical UTF-8 to stdout
   rengine call <project> <tool> [JSON | @file.json | -]
   rengine tools                         print MCP schemas
   rengine unity scan <warehouse> [--search term]    find local packages
@@ -36,6 +39,8 @@ const HELP: &str = r#"REngine Editor
   rengine mcp <project>                 run stdio MCP server
   rengine benchmark                     measure two and 66 district simulation
   rengine benchmark --frames [--expanded]   time offscreen rendering and zone transitions
+  rengine benchmark --frames --project <folder> [--warmup 1800] [--samples 10800]
+      profile the project replay at 1920 x 1080, one fixed tick per frame
 Plain Markdown uses the selected creation CLI. Embedded rengine plans compile locally.
 Autopilot sends game data to the assigned providers, including for embedded projects."#;
 
@@ -75,6 +80,12 @@ fn run() -> Result<Option<Value>> {
         return Ok(None);
     }
     if exe.file_stem().is_some_and(|s| s == "Game") && dir.join("release.id").is_file() {
+        if args.first().is_some_and(|v| v == "--verify-resume") {
+            return Ok(Some(package::resume::cli(dir, &args[1..])?));
+        }
+        if args.first().is_some_and(|v| v == "--verify-resume-pass") {
+            return Ok(Some(package::resume::worker(dir, &args[1..])?));
+        }
         if flag("--verify") {
             return Ok(Some(package::verify(dir)?));
         }
@@ -99,7 +110,21 @@ fn run() -> Result<Option<Value>> {
             println!("{HELP}");
             return Ok(None);
         }
+        "verify-resume" => package::resume::cli(Path::new(arg(1)?), &args[2..])?,
         "tools" => json!(mcp::definitions()),
+        "format-project" => {
+            use std::io::Write;
+            if args.len() != 1 {
+                return Err("format-project expects a game.json on standard input".into());
+            }
+            // Formatting cannot mutate a project or bypass the revision guard
+            // in the package builder. Validation happens on the saved project.
+            let data: project::Revision = serde_json::from_reader(std::io::stdin().lock())?;
+            std::io::stdout()
+                .lock()
+                .write_all(&project::bytes(&data)?)?;
+            return Ok(None);
+        }
         "ai" | "autopilot" | "live" => rengine_editor::autopilot::cli(op, &args[1..])?,
         "live-frame" => rengine_editor::live_frame::worker(Path::new(arg(1)?))?,
         "autoplay" | "reproduce" | "autoplay-frame" => {
@@ -109,12 +134,34 @@ fn run() -> Result<Option<Value>> {
         "benchmark" if flag("--frames") => {
             #[cfg(feature = "render")]
             {
-                rengine_editor::view::profile_frames(flag("--expanded"))?
+                if let Some(i) = args.iter().position(|s| s == "--project") {
+                    if flag("--expanded") {
+                        return Err("--expanded applies only to the bundled demo".into());
+                    }
+                    let count = |key: &str, default: u32| -> Result<u32> {
+                        match args.iter().position(|s| s == key) {
+                            Some(idx) => Ok(arg(idx + 1)?.parse()?),
+                            None => Ok(default),
+                        }
+                    };
+                    rengine_editor::view::profile_project(
+                        Path::new(arg(i + 1)?),
+                        count("--warmup", 30 * sim::HZ)?,
+                        count("--samples", 180 * sim::HZ)?,
+                    )?
+                } else if flag("--samples") || flag("--warmup") {
+                    return Err("--warmup and --samples require --project".into());
+                } else {
+                    rengine_editor::view::profile_frames(flag("--expanded"))?
+                }
             }
             #[cfg(not(feature = "render"))]
             {
                 return Err("frame profiling requires the render feature".into());
             }
+        }
+        "benchmark" if flag("--project") || flag("--samples") || flag("--warmup") => {
+            return Err("project profiling requires --frames".into());
         }
         "benchmark" => sim::benchmark(),
         "example" => {

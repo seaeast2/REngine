@@ -88,9 +88,14 @@ pub fn validate(game: &Game) -> Vec<String> {
     validate_signals(game, &mut errors);
     if !matches!(
         game.mechanic.as_str(),
-        "" | "fps" | "rogue" | "souls" | "strategy" | "puzzle" | "racing" | "platform"
+        "" | "fps" | "rogue" | "souls" | "strategy" | "puzzle" | "racing" | "platform" | "survival"
     ) {
         errors.push(format!("unknown mechanic {}", game.mechanic));
+    }
+    if game.mechanic == "survival" {
+        survival::validate(game, &mut errors);
+    } else if game.survival.is_some() {
+        errors.push("survival settings require the survival mechanic".into());
     }
     if !matches!(
         game.mode.as_str(),
@@ -187,7 +192,12 @@ pub fn validate(game: &Game) -> Vec<String> {
             || !(-1.0..=1.).contains(&c.y)
             || !c.turn.is_finite()
             || !c.look.is_finite()
-            || (!c.button.is_empty() && !game.ui.iter().any(|w| w.action == c.button))
+            || c.aim_yaw.is_some_and(|yaw| !yaw.is_finite())
+            || !(-1..=1).contains(&c.rotate)
+            || !(-1..=1).contains(&c.zoom)
+            || (!c.button.is_empty()
+                && !game.ui.iter().any(|w| w.action == c.button)
+                && !(game.mechanic == "survival" && survival::button(&c.button)))
         {
             errors.push(format!(
                 "replay.steps[{i}] invalid ticks, axis, angle or button"

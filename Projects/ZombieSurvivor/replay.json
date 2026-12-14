@@ -1,0 +1,208 @@
+{
+  "steps": [
+    {
+      "ticks": 1,
+      "input": {
+        "start": true
+      }
+    },
+    {
+      "ticks": 7230,
+      "input": {}
+    },
+    {
+      "ticks": 100,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 75,
+      "input": {
+        "x": -0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 0
+      }
+    },
+    {
+      "ticks": 25,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "aim_yaw": 90,
+        "interact": true
+      }
+    },
+    {
+      "ticks": 31,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 151,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 650,
+      "input": {
+        "x": -0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 0
+      }
+    },
+    {
+      "ticks": 1074,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "aim_yaw": 90,
+        "interact": true
+      }
+    },
+    {
+      "ticks": 61,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 74,
+      "input": {
+        "x": 0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 28,
+      "input": {
+        "x": -0.70710678,
+        "y": 0.70710678,
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "aim_yaw": 90,
+        "interact": true
+      }
+    },
+    {
+      "ticks": 61,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 42,
+      "input": {
+        "x": 0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "aim_yaw": 90,
+        "interact": true
+      }
+    },
+    {
+      "ticks": 241,
+      "input": {
+        "aim_yaw": 90
+      }
+    },
+    {
+      "ticks": 1722,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": -90
+      }
+    },
+    {
+      "ticks": 975,
+      "input": {
+        "x": 0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": 180
+      }
+    },
+    {
+      "ticks": 264,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": -90
+      }
+    },
+    {
+      "ticks": 75,
+      "input": {
+        "x": 0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": 180
+      }
+    },
+    {
+      "ticks": 150,
+      "input": {
+        "x": -0.70710678,
+        "y": -0.70710678,
+        "aim_yaw": 0
+      }
+    },
+    {
+      "ticks": 1,
+      "input": {
+        "aim_yaw": 0,
+        "interact": true
+      }
+    },
+    {
+      "ticks": 241,
+      "input": {
+        "aim_yaw": 0
+      }
+    },
+    {
+      "ticks": 37124,
+      "input": {
+        "aim_yaw": 0
+      }
+    }
+  ],
+  "expect": [
+    "start",
+    "interact:laundry_door",
+    "interact:water_door",
+    "interact:jug",
+    "interact:dispenser",
+    "interact:tank",
+    "signal:water_stored",
+    "won"
+  ],
+  "phase": "won"
+}

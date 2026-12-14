@@ -3,12 +3,20 @@ use bevy::text::FontSize;
 
 #[derive(Resource)]
 pub(super) struct Widgets(Vec<Widget>);
+const FILE_NOTICE: &str = "local_file_notice";
 
 fn contains(w: &Widget, p: Vec2) -> bool {
     crate::live_frame::contains(w, p.to_array())
 }
 
 impl Widgets {
+    pub fn covers(&self, view: &View, window: &Window) -> bool {
+        window.cursor_position().is_some_and(|p| {
+            let p = p / window.size();
+            self.0.iter().any(|w| visible(w, view) && contains(w, p))
+        })
+    }
+
     pub fn hit(&self, view: &View, window: &Window) -> Option<&Widget> {
         let p = window.cursor_position()? / window.size();
         self.0
@@ -21,6 +29,16 @@ impl Widgets {
 fn visible(w: &Widget, view: &View) -> bool {
     if view.review.is_some() {
         w.phase == "review"
+    } else if view.access.opened() || w.phase == access::MENU {
+        view.access.opened() && w.phase == access::MENU
+    } else if w.phase == access::CAPTION {
+        view.snapshot.phase == "playing"
+            && view.access.caption().is_some()
+            && view.snapshot.vars.get("paused") != Some(&1)
+            && !view.snapshot.vars.get("panel").is_some_and(|v| *v > 0)
+    } else if w.phase == FILE_NOTICE {
+        view.file_notice
+            .is_some_and(|(at, _, _)| at.elapsed() < Duration::from_secs(4))
     } else {
         crate::live_frame::visible(w, &view.snapshot)
     }
@@ -40,6 +58,17 @@ pub(super) fn setup(
     let mut widgets = defaults(&view.game);
     widgets.extend(view.game.ui.clone());
     widgets.extend(review::panels());
+    if !view.capture {
+        widgets.extend(access::Options::widgets(view.game.mechanic == "survival"));
+        widgets.push(Widget {
+            phase: FILE_NOTICE.into(),
+            rect: [0.225, 0.115, 0.55, 0.065],
+            font_size: 18.,
+            color: "#F1FFF7".into(),
+            background: "#135C55F7".into(),
+            ..default()
+        });
+    }
     let font = view
         .game
         .assets
@@ -109,7 +138,7 @@ pub(super) fn refresh(
     ui: Res<Widgets>,
     window: Option<Single<&Window>>,
     mut panels: Query<(&Panel, &mut Node, &mut BackgroundColor, &Children)>,
-    mut text: Query<&mut Text>,
+    mut text: Query<(&mut Text, &mut TextFont, &mut TextColor)>,
 ) {
     let mouse = window
         .as_ref()
@@ -121,19 +150,44 @@ pub(super) fn refresh(
         if show {
             let body = if let Some(r) = &view.review {
                 r.label(&view.game, w, &mut bg)
+            } else if w.phase == access::MENU {
+                view.access
+                    .label(w, view.game.mechanic == "survival", &mut bg)
+            } else if w.phase == access::CAPTION {
+                format!("[ {} ]", view.access.caption().unwrap_or_default())
+            } else if w.phase == FILE_NOTICE
+                && let Some((_, msg, failed)) = view.file_notice
+            {
+                if failed {
+                    bg = color("#823635F7");
+                }
+                msg.to_owned()
             } else {
-                contents(&w.text, &view.game, &view.snapshot)
+                view.access
+                    .hint(w, contents(&w.text, &view.game, &view.snapshot))
             };
+            let fg = view.access.foreground(w, &mut bg);
             if !w.action.is_empty() && mouse.is_some_and(|p| contains(w, p)) {
                 bg = bg.mix(&Color::WHITE, 0.18);
             }
             if background.0 != bg {
                 background.0 = bg;
             }
-            if let Ok(mut value) = text.get_mut(children[0])
-                && value.0 != body
-            {
-                value.0 = body;
+            if let Ok((mut value, mut font, mut tint)) = text.get_mut(children[0]) {
+                let size = if w.phase == "review" {
+                    w.font_size
+                } else {
+                    view.access.font_size(w, &body)
+                } / 7.2;
+                if !matches!(font.font_size,FontSize::Vh(current) if current==size) {
+                    font.font_size = FontSize::Vh(size);
+                }
+                if tint.0 != fg {
+                    tint.0 = fg;
+                }
+                if value.0 != body {
+                    value.0 = body;
+                }
             }
         }
         let display = if show { Display::Flex } else { Display::None };
